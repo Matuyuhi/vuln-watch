@@ -1,0 +1,56 @@
+id = "VWA-2026-1129-hexpm-rce-incident"
+revision = 1
+status = "active"
+published = 2026-11-29
+expires = 2026-12-29
+severity = "medium"
+confidence = "confirmed"
+title = "Elixir / Erlang / Gleam のパッケージレジストリ hex.pm のサーバーで認証不要の RCE（CVE-2026-129514）が悪用（2026-11-23）、全ユーザーにパスワード変更・2FA 再設定と Hex クライアントの更新が必要"
+summary = """
+2026-11-23 18:16–18:29 UTC、第三者が hex.pm の脆弱性（CVE-2026-129514）を悪用し、Web サーバー 6 台でコマンドを実行した。Hex は 20 分以内に遮断・修正し、パッケージの改ざん、データベースの変更、攻撃者の持続的なアクセスは見つかっていないとしている。
+ただしデータベースの読み取りはログに残らないため、メールアドレス、パスワードハッシュ、API キーのハッシュ、2FA シークレット、セッション、監査ログが読まれた可能性は否定できない。
+サーバーの認証情報はレジストリ署名鍵などを除いてローテーション済みで、鍵のローテーションに対応した新しい署名方式の Hex クライアントを近日公開予定。それまではサードパーティのミラーを信用せず repo.hex.pm だけから取得するよう求めている。
+調査の過程で同種の脆弱性が Elixir のフレームワーク Ash のキーセットページネーションにも見つかり（CVE-2026-124283、ash 3.38.0 で修正）、db_connection の問題も CVE-2026-133555 として追跡されている。"""
+cves = ["CVE-2026-129514", "CVE-2026-124283", "CVE-2026-133555"]
+actions = [
+  "hex.pm のパスワードを変更する",
+  "hex.pm/dashboard/security の「Authenticator App」で「Setup New App」を選び 2FA を再設定し、新しいリカバリーコードを保管する",
+  "新しい署名方式の Hex クライアントが公開されたら mix local.hex --force で更新する（rebar3 / Gleam を使う場合はそれらも更新する）。それまではミラーを使わず repo.hex.pm だけからパッケージを取得する",
+  "Hex を名乗るメールに注意し、リンク先が hex.pm であることを確認する",
+  "Ash を使うアプリは ash 3.38.0 以降へ更新する",
+  "（独自提案）hex.pm の API キーを CI などに置いている場合は、Hex はハッシュから復元は現実的でないとしてローテーションしていないが、念のため再発行を検討する",
+]
+
+[[affects]]
+name = "hex.pm / Hex クライアント"
+keywords = ["hex.pm", "hexpm"]
+
+[[affects]]
+name = "Ash Framework (Elixir)"
+keywords = ["ash"]
+packages = ["hex:ash"]
+fixed_versions = ["3.38.0"]
+
+[[references]]
+url = "https://hex.pm/blog/security-incident-on-hexpm"
+kind = "primary"
+title = "Security incident on hex.pm（Hex 公式ブログ, 2026-11-24）"
+quote = "On November 23, 2026, an unauthorized third party exploited a vulnerability in hex.pm that let them run commands on our web servers."
+
+[[references]]
+url = "https://hex.pm/blog/security-incident-on-hexpm"
+kind = "primary"
+title = "Security incident on hex.pm（データベースの読み取りを否定できない点）"
+quote = "However, because database reads are not logged, we cannot rule out that the attacker accessed data stored in the database, including email addresses, password hashes, API key hashes, 2FA secrets, sessions, and audit logs."
+
+[[references]]
+url = "https://hex.pm/blog/security-incident-on-hexpm"
+kind = "primary"
+title = "Security incident on hex.pm（新しい署名方式とミラーの扱い）"
+quote = "Until then, don't trust third-party mirrors and fetch packages only from repo.hex.pm."
+
+[[references]]
+url = "https://hex.pm/blog/security-incident-on-hexpm"
+kind = "primary"
+title = "Security incident on hex.pm（Ash の同種脆弱性）"
+quote = "We reported it and the Ash team released a fix in ash 3.38.0 on November 24."
