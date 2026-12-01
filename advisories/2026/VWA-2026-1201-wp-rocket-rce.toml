@@ -1,0 +1,60 @@
+id = "VWA-2026-1201-wp-rocket-rce"
+revision = 1
+status = "active"
+published = 2026-12-01
+expires = 2026-12-31
+severity = "high"
+confidence = "confirmed"
+title = "WordPress のキャッシュプラグイン WP Rocket の認証不要 RCE（CVE-2026-125812）が 11-25 から悪用中、3.24.2 以降へ更新が必要（CISA KEV には未登録）"
+summary = """
+WordPress のキャッシュ・高速化プラグイン WP Rocket（WP Media）の 3.24.2 未満に、認証なしで PHP コードを書き込み実行できる脆弱性 CVE-2026-125812（CVSS 9.8）がある。修正版 3.24.2 は 2026-11-19 に公開された。
+Patchstack によると、ページ計測用の公開 AJAX エンドポイント（action=rocket_beacon）に細工した報告を送ると、攻撃者のサーバーから取得した内容が PHP ファイルとして保存され実行される。対象は「LazyLoad for CSS background images」か「Host Fonts Locally」を有効にしているサイトで、どちらも既定では無効。
+Patchstack は 2026-11-25 15:27 UTC に最初の悪用を観測し、翌 11-26 には自動化された大規模な攻撃に拡大した。
+更新しても攻撃者が設置済みのファイルは消えないため、更新前に無防備だったサイトは設置ファイルの確認が必要。2026-12-01 時点で CISA KEV には載っていない。"""
+cves = ["CVE-2026-125812"]
+actions = [
+  "WP Rocket を 3.24.2 以降に更新する",
+  "すぐに更新できない場合は、LazyLoad for CSS background images と Host Fonts Locally の両方を無効にする",
+  "更新では設置済みのファイルは消えないため、wp-content/wp-rocket-config/、wp-content/uploads/、wp-content/ 直下に見覚えのない PHP ファイル（例: wp-media-*.php）がないか確認し、過去のログを調べる",
+  "Web サーバーから見覚えのないホスト・nip.io・trycloudflare.com への外向き通信や、rocket_beacon への不審なリクエストがないか確認する",
+]
+
+[[affects]]
+name = "WP Rocket（WordPress プラグイン）"
+keywords = ["wp rocket", "wp-rocket"]
+fixed_versions = ["3.24.2"]
+
+[[references]]
+url = "https://patchstack.com/articles/critical-wp-rocket-rce-cve-2026-125812-under-active-attack/"
+kind = "primary"
+title = "Critical WP Rocket RCE (CVE-2026-125812) Under Active Attack（Patchstack, 2026-11-27、CVE の採番元 CNA）"
+quote = "This vulnerability is currently being targeted in the wild."
+
+[[references]]
+url = "https://patchstack.com/articles/critical-wp-rocket-rce-cve-2026-125812-under-active-attack/"
+kind = "primary"
+title = "Critical WP Rocket RCE (CVE-2026-125812) Under Active Attack（影響条件）"
+quote = "It affects WP Rocket versions before 3.24.2 on sites with either LazyLoad for CSS background images or Host Fonts Locally turned on."
+
+[[references]]
+url = "https://patchstack.com/articles/critical-wp-rocket-rce-cve-2026-125812-under-active-attack/"
+kind = "primary"
+title = "Critical WP Rocket RCE (CVE-2026-125812) Under Active Attack（設置済みファイル）"
+quote = "The update stops new attacks, but it does not remove files an attacker already planted."
+
+[[references]]
+url = "https://patchstack.com/database/wordpress/plugin/wp-rocket/vulnerability/wordpress-wp-rocket-plugin-3-24-2-remote-code-execution-rce-vulnerability"
+kind = "primary"
+title = "WordPress WP Rocket Plugin < 3.24.2 is vulnerable to a high priority Remote Code Execution (RCE)（Patchstack Database、CVE-2026-125812）"
+quote = "Update to version 3.24.2 or later to resolve the vulnerability."
+
+[[references]]
+url = "https://wp-rocket.me/changelog/"
+kind = "primary"
+title = "WP Rocket Changelog（3.24.2, 2026-11-19）"
+quote = "Security : Improve validation of cached CSS, font and preconnect files"
+
+[[references]]
+url = "https://thehackernews.com/2026/12/hackers-target-critical-wp-rocket-flaw.html"
+kind = "secondary"
+title = "Hackers Target Critical WP Rocket Flaw Allowing Unauthenticated Remote Code Execution（The Hacker News）"
