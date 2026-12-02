@@ -1,0 +1,55 @@
+id = "VWA-2026-1202-movabletype-wizard-rce"
+revision = 1
+status = "active"
+published = 2026-12-02
+expires = 2027-01-01
+severity = "critical"
+confidence = "confirmed"
+title = "Movable Type のインストールウィザード mt-wizard.cgi に認証不要の OS コマンドインジェクション（CVE-2026-125615）、開発元が攻撃を観測、9.3.2 / 9.0.12 / 8.8.8（Premium 9.3.2 / 9.0.12 / 2.20）へ更新か mt-wizard.cgi の削除が必要（EOL の 3.3 以降も影響）"
+summary = """
+2026-12-01、シックス・アパートは Movable Type のインストールウィザード（mt-wizard.cgi）に細工したリクエストを送ると任意の OS コマンドを実行できる脆弱性 CVE-2026-125615 を修正した Movable Type 9.3.2 / 9.0.12 / 8.8.8、Movable Type Premium 9.3.2 / 9.0.12 / 2.20 を公開し、すでに攻撃を観測していると発表した。
+JVN（JVN#73624238）での CVSS v3.0 は 9.8（AV:N/AC:L/PR:N/UI:N）、JPCERT/CC も注意喚起（JPCERT-AT-2026-0036）を出している。
+影響はサポート中の 9.3.1 以前・9.0.11 以前・8.8.7 以前（Premium は 9.3.1 / 9.0.11 / 2.19 以前）に加え、サポート終了済みの Movable Type 3.3 以降のすべてのバージョンに及ぶ。クラウド版は 12-01 のメンテナンスで修正済み、ソフトウェア版・AMI 版は利用者による更新が必要。
+2026-12-02 時点で CISA KEV には未掲載。"""
+cves = ["CVE-2026-125615"]
+actions = [
+  "Movable Type 9.3.2 / 9.0.12 / 8.8.8、Movable Type Premium 9.3.2 / 9.0.12 / 2.20 にアップデートする（開発元はデータベースをバックアップしたうえで、上書きではなく別ディレクトリへインストールする形の更新を強く推奨）",
+  "直ちにアップデートできない場合は、回避策として mt-wizard.cgi を削除する",
+  "アクセスログ等で mt-wizard.cgi への不審なリクエストの有無を確認し、既に攻撃を受けていないか調査する",
+  "サポート終了版（3.3 以降の 3〜7 系・8.0 系・8.4 系）も影響を受けるため、修正版のあるブランチへ移行するか mt-wizard.cgi を削除する",
+  "AMI 版はマニュアルの手順で更新する（クラウド版は開発元が更新済みで利用者の作業は不要）",
+]
+
+[[affects]]
+name = "Movable Type / Movable Type Premium（ソフトウェア版・AMI 版）"
+keywords = ["movable type", "movabletype"]
+fixed_versions = ["9.3.2", "9.0.12", "8.8.8", "Premium 9.3.2", "Premium 9.0.12", "Premium 2.20"]
+
+[[references]]
+url = "https://www.sixapart.jp/movabletype/news/2026/12/01-1100.html"
+kind = "primary"
+title = "[重要] Movable Type 9.3.2 / 9.0.12 / 8.8.8、Movable Type Premium 9.3.2 / 9.0.12 / 2.20 の提供を開始（セキュリティアップデート）（シックス・アパート、2026-12-01）"
+quote = "今回修正を行なった脆弱性（CVE-2026-125615）は深刻な脆弱性であり、当社ではすでに攻撃を観測しています。"
+
+[[references]]
+url = "https://www.jpcert.or.jp/at/2026/at260036.html"
+kind = "primary"
+title = "Movable TypeにおけるOSコマンドインジェクションの脆弱性（CVE-2026-125615）に関する注意喚起（JPCERT-AT-2026-0036、2026-12-01）"
+quote = "シックス・アパート株式会社によると本脆弱性を悪用した攻撃を観測しているとのことです。"
+
+[[references]]
+url = "https://jvn.jp/jp/JVN73624238/"
+kind = "primary"
+title = "JVN#73624238: Movable TypeにおけるOSコマンドインジェクションの脆弱性（2026-12-01）"
+quote = "開発者によると、本脆弱性を悪用した攻撃が既に確認されているとのことです。"
+
+[[references]]
+url = "https://cveawg.mitre.org/api/cve/CVE-2026-125615"
+kind = "primary"
+title = "CVE-2026-125615（cve.org）"
+quote = "Arbitrary OS commands may be executed by sending a specially crafted request to mt-wizard.cgi."
+
+[[references]]
+url = "https://socprime.com/blog/cve-2026-125615-critical-movable-type-rce-vulnerability-exploited-in-the-wild"
+kind = "secondary"
+title = "CVE-2026-125615: Movable Type RCE Exploited（SOC Prime）"
