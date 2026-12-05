@@ -1,0 +1,34 @@
+id = "VWA-2026-1205-gskill-download-hijack"
+revision = 1
+status = "active"
+published = 2026-12-05
+expires = 2027-01-04
+severity = "medium"
+confidence = "unverified"
+title = "メモリメーカー G.SKILL の公式サイトのソフトウェアのダウンロードリンクが改ざんされ、Trident Z Lighting Control を装った Windows 用バックドアを配布（2026-12-04 報道、G.SKILL の公式発表なし）"
+summary = """
+BleepingComputer（2026-12-04）によると、G.SKILL の公式サイト gskill.com のソフトウェアのダウンロードリンクが、2026-12-01 に登録された外部ドメイン gskill[.]cfd を指すように書き換えられていた。
+配布されていた ZIP 内の署名なし MSI は、Trident Z Lighting Control を装い、正規に署名された Twake Desktop の実行ファイルに改ざんした app.asar を読み込ませる形で JavaScript 製のバックドアを動かす。TechMaxliteTechSoft フォルダに展開されてログオン時に自動起動し、約 3 分ごとに C2（privatel11ayer[.]com）から命令を受けて JavaScript の実行や追加のマルウェアのダウンロード・実行を行う。
+改ざんの開始時期、影響を受けたファイルの範囲や利用者数は不明で、2026-12-05 時点で G.SKILL の公式な事故報告は確認できていない（同ソフトのダウンロードページは現在ユーザーガイドのみを掲載）。"""
+cves = []
+actions = [
+  "問題が解決するまで G.SKILL のサイトからソフトウェアをダウンロードしない（BleepingComputer の推奨）",
+  "改ざん版をインストールした端末は侵害されたものとして扱い、ネットワークから切り離して追加のマルウェアを調べ、別の安全な端末からパスワードを変更する。可能なら Windows をクリーンインストールする（BleepingComputer の推奨）",
+  "（独自提案）2026-12 以降に G.SKILL のソフトを入手・インストールした Windows 端末で、TechMaxliteTechSoft フォルダ、見覚えのない Twake のスタートアップ登録、gskill[.]cfd / privatel11ayer[.]com への通信の痕跡を確認する",
+]
+
+[[affects]]
+name = "G.SKILL 公式サイトから配布された Trident Z Lighting Control などのソフトウェア（Windows、改ざんされたファイルの範囲は不明）"
+keywords = ["g.skill", "gskill", "trident z lighting control"]
+
+[[references]]
+url = "https://www.bleepingcomputer.com/news/security/gskill-website-hacked-to-distribute-malware-in-software-downloads/"
+kind = "secondary"
+title = "G.SKILL website hacked to distribute malware in software downloads（BleepingComputer, 2026-12-04、改ざんを独自に確認）"
+quote = "Users should avoid downloading software from G.SKILL's website until the issue is resolved."
+
+[[references]]
+url = "https://www.gskill.com/download/1502180912/1551690847/Trident-Z--Trident-Z5--Ripjaws-M5-RGB-Family"
+kind = "secondary"
+title = "G.SKILL: Trident Z / Trident Z5 / Ripjaws M5 RGB Family - Lighting Control Software のダウンロードページ（2026-12-05 時点でユーザーガイドのみ掲載）"
+quote = "Trident Z Lighting Control"

@@ -1,0 +1,44 @@
+id = "VWA-2026-1205-chrome-p256-ca-distrust"
+revision = 1
+status = "active"
+published = 2026-12-05
+expires = 2027-03-05
+severity = "medium"
+confidence = "confirmed"
+title = "Chrome が 2027-03-15 から ECDSA P-256 鍵の CA（ルート・中間）を信頼しなくなる、チェーンに P-256 の CA を含む TLS 証明書は全面警告になるため、Web サイト運営者は期限前に証明書の差し替えが必要"
+summary = """
+Google の Chrome Security Team（2026-12-03）と Chrome Root Program（CCADB, 2026-12-04）によると、Chrome は 2027-03-15 00:00 UTC から、Chrome Root Store のルートにつながるチェーンのどこかに ECDSA P-256（secp256r1）鍵の CA 証明書（ルート・中間・クロス証明書）を含む TLS サーバー証明書を拒否し、全面の警告画面を出す（Chrome 164 以降で適用予定）。
+発行日・有効期限にかかわらず適用され、2026-12-02 時点で約 330 の中間 CA と 3 つのルートが該当し、Chrome が信頼する未失効の TLS 証明書の約 25% を占める。2026-12-15 以降に P-256 の CA から発行された 90 日証明書は期限前に Chrome で使えなくなる。
+サイト自身の鍵（leaf の P-256 鍵）は今回の対象外だが、Google は P-256 からの移行と X25519MLKEM768 の採用を強く推奨しており、状況次第で期限の前倒しや対象の拡大もありうるとしている。
+背景には暗号に関する未公表の発見をめぐる NSA などの警告があると報じられているが、Google の今回の判断との関係は公表されていない。"""
+cves = []
+actions = [
+  "自分のサイトの証明書チェーン（ルート・中間を含む）に ECDSA P-256 鍵の CA があるか確認し、ある場合は認証局またはホスティング事業者と調整して、2027-03-15 より前に P-256 の CA を含まないチェーンの証明書へ差し替える",
+  "サーバー自身の鍵も ECDSA P-256 から移行し、ハイブリッド ML-KEM 鍵交換（X25519MLKEM768）を有効にする（Google の推奨）",
+  "（独自提案）ACME などで自動更新している場合は、更新後に配信されるチェーンの CA 鍵の種類を確認し、期限が前倒しされる可能性に備えて CCADB の Chrome Root Program の告知を追う",
+]
+
+[[affects]]
+name = "Google Chrome（2027-03-15 以降、P-256 の CA を含むチェーンを不信頼に。Chrome 164 以降で適用予定）"
+keywords = ["chrome", "chromium"]
+
+[[affects]]
+name = "チェーンに ECDSA P-256 鍵の CA を含む TLS 証明書を使う Web サイト"
+
+[[references]]
+url = "https://blog.google/security/keeping-https-connections-safe-in-chrome/"
+kind = "primary"
+title = "Keeping HTTPS Connections Safe in Chrome（Chrome Security Team, 2026-12-03）"
+quote = "As of March 15, 2027, Chrome intends to stop trusting Certification Authority (CA) keys using ECDSA P-256 (secp256r1)."
+
+[[references]]
+url = "https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o"
+kind = "primary"
+title = "Chrome will soon block certificate chains that include P-256 CA keys（Chrome Root Program, CCADB Public, 2026-12-04）"
+quote = "A 90-day certificate issued from a P-256 CA on or after December 15, 2026 will still be valid on March 15, 2027, and will stop working in Chrome before it expires."
+
+[[references]]
+url = "https://www.bleepingcomputer.com/news/security/google-chrome-to-block-ecdsa-p-256-ca-certs-amid-cryptography-warnings/"
+kind = "secondary"
+title = "Google Chrome to block ECDSA P-256 CA certs amid cryptography warnings（BleepingComputer, 2026-12-04、NSA などの警告との関係は不明と報道）"
+quote = "It is currently unclear whether Google's decision to distrust ECDSA P-256 CA keys is related to the undisclosed cryptographic discovery."
