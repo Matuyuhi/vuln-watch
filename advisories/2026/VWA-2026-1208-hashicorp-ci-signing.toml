@@ -1,0 +1,49 @@
+id = "VWA-2026-1208-hashicorp-ci-signing"
+revision = 1
+status = "active"
+published = 2026-12-08
+expires = 2027-01-07
+severity = "high"
+confidence = "confirmed"
+title = "HashiCorp の CI が侵害され、ビルド・署名・配布用の認証情報が漏れたおそれ（2026-12-05 検知、HCSEC-2026-64）、Terraform・プロバイダ・Vault などの自動更新を一時停止しバージョンを固定"
+summary = """
+HashiCorp は 2026-12-05 に自社の CI システムで悪意ある可能性のある活動を検知し、12-07 に HCSEC-2026-64 を公開した。ソフトウェアのビルド・署名・配布に使う認証情報への不正アクセスと、公開済みリリースへの影響を調査中で、該当する認証情報をローテーションしている。
+現時点では公開済みのコミュニティ版・エンタープライズ版リリースが改ざんされた証拠は見つかっていないとしているが、予防措置として新規リリースを制限している。
+研究者の報告（二次情報）では、乗っ取られたボットアカウント 2 つから少なくとも 12 リポジトリに悪意あるワークフローが push され、Vault、Packer、開発者ポータル、AWS / Google Cloud / Azure 向けの公式 Terraform プロバイダの CI からリリース署名鍵や署名サービス Signore の認証情報などが流出したとされる。HashiCorp はこれらの詳細を確認していない。
+署名鍵が悪用されると署名検証を通る改ざん版が配布されうるため、Terraform・プロバイダ・その他の HashiCorp 製品を自動で更新している環境は、ローテーション完了まで更新を止める必要がある。"""
+cves = []
+actions = [
+  "Terraform・プロバイダ・その他の HashiCorp ソフトウェアの自動アップグレードを、HashiCorp が調査と署名用認証情報のローテーションを終えるまで一時的に止める",
+  "Terraform の依存関係ロックファイル（.terraform.lock.hcl）でプロバイダのバージョンを固定する",
+  "Terraform プロバイダは Terraform Registry などの公式配布経路からだけ取得する",
+  "活動ログを確認し、HCSEC-2026-64 に記載の IoC（154.192.25[.]245、32.197.127[.]15、84.75.40[.]249、euploading[.]com、app.lhr[.]life）との通信がないか調べる",
+  "（独自提案）2026-12-05 以降に公開された HashiCorp のリリースは、署名が正しくても HashiCorp の続報で安全が確認されるまで導入を見送る",
+]
+
+[[affects]]
+name = "HashiCorp Terraform / Terraform プロバイダ / Vault / Packer / Consul ほか HashiCorp ソフトウェア"
+keywords = ["hashicorp", "terraform", "vault", "packer", "consul"]
+
+[[references]]
+url = "https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844"
+kind = "primary"
+title = "HCSEC-2026-64 - Security Update Regarding HashiCorp CI Systems（HashiCorp, 2026-12-07）"
+quote = "Our investigation includes assessing potential unauthorized access to credentials used in our software build, signing, and distribution processes, as well as any potential impact on published software releases."
+
+[[references]]
+url = "https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844"
+kind = "primary"
+title = "HCSEC-2026-64（公開済みリリースの改ざんは未確認、新規リリースを制限）"
+quote = "Based on our investigation to date, we have not identified evidence that published community or enterprise releases of HashiCorp products have been compromised."
+
+[[references]]
+url = "https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems/78844"
+kind = "primary"
+title = "HCSEC-2026-64（推奨される予防策）"
+quote = "Temporarily avoid automated upgrades of Terraform, providers, and other HashiCorp software while we complete our investigation and rotate potentially affected signing credentials."
+
+[[references]]
+url = "https://orca.security/resources/blog/hashicorp-github-breach-reportedly-exposes-production-signing-keys-threatening-terraform-and-vault-supply-chain/"
+kind = "secondary"
+title = "HashiCorp GitHub Breach Reportedly Exposes Production Signing Keys, Threatening Terraform and Vault Supply Chain（Orca Security）"
+quote = "On December 5, 2026, attackers compromised two HashiCorp bot accounts and used them to push malicious branches into at least 12 repositories within HashiCorp’s GitHub organization."
