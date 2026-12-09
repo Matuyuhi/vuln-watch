@@ -1,0 +1,44 @@
+id = "VWA-2026-1209-nemesiis-dotnet-framework"
+revision = 1
+status = "active"
+published = 2026-12-09
+expires = 2027-01-08
+severity = "critical"
+confidence = "confirmed"
+title = "IIS 上の ASP.NET（.NET Framework）に認証不要の RCE（通称 NemesIIS、CVE-2026-142748）、細工したパス 1 回でコード実行、12-08 の修正の翌日に悪用を watchTowr が観測、.NET Framework の更新が必要"
+summary = """
+Microsoft は 2026-12-08 の月例更新で .NET Framework の認証不要リモートコード実行 CVE-2026-142748（CVSS 9.8、通称 NemesIIS）を修正した。
+実行時コンパイルを許可した ASP.NET アプリケーションに細工したリクエストを送ると、アプリの権限でコードを実行できる。
+発見者は、IIS と ASP.NET を有効にしただけの新規の Windows（既定の Web サイトのまま）でも影響を受けたとしている。
+.NET Framework 3.5 / 4.6.2〜4.8.1 を使う Windows 10 / 11 / Windows Server が対象で、Microsoft の評価は「Exploitation More Likely」。12-09 には watchTowr が実環境での悪用を観測したと報告している（12-09 時点で CISA KEV には未掲載）。
+IIS で ASP.NET アプリ（自社開発・市販製品を問わず）を公開しているすべての環境で、.NET Framework の更新と再起動が必要。"""
+cves = ["CVE-2026-142748"]
+actions = [
+  "12-08 の .NET Framework のセキュリティ更新を適用し、サーバーを再起動する（修正後のバージョンは 4.8.1: 4.8.9366.0、4.8: 4.8.4813.0、4.6.2〜4.7.2: 4.7.4152.0、3.5: 2.0.50727.8990 / 9077 / 9192 のいずれか。組み合わせごとの値は cve.org のレコードを参照）",
+  "インターネットに公開している IIS + ASP.NET のサーバーを最優先で更新する（watchTowr の推奨）",
+  "すぐに更新できないサーバーには暫定の緩和策（Azure WAF のカスタムルールなど）を入れる。ただし更新の代わりにはならない",
+  "（独自提案）12-08 以降の IIS ログで異常なパスへのリクエストと、Web アプリのプロセスから起動された不審な子プロセスを確認する",
+]
+
+[[affects]]
+name = "Microsoft .NET Framework（IIS 上の ASP.NET）"
+keywords = ["asp.net", ".net framework", "iis"]
+fixed_versions = ["4.8.9366.0", "4.8.4813.0", "4.7.4152.0"]
+
+[[references]]
+url = "https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability?$filter=cveNumber%20eq%20%27CVE-2026-142748%27"
+kind = "primary"
+title = "CVE-2026-142748 .NET Framework Remote Code Execution Vulnerability（MSRC Security Update Guide の API、2026-12-08、Critical・Exploitation More Likely）"
+quote = "An unauthenticated attacker could send a specially crafted request to an affected ASP.NET application running on .NET Framework that allows runtime compilation."
+
+[[references]]
+url = "https://cveawg.mitre.org/api/cve/CVE-2026-142748"
+kind = "primary"
+title = "CVE-2026-142748（cve.org、CNA: Microsoft、.NET Framework 3.5 / 4.6.2〜4.8.1 の影響範囲と修正後のバージョン）"
+quote = "Improper control of generation of code ('code injection') in .NET Framework allows an unauthorized attacker to execute code over a network."
+
+[[references]]
+url = "https://watchtowr.com/intelligence/nemesiis-microsoft-iis-remote-code-execution-cve-2026-142748/"
+kind = "secondary"
+title = "NemesIIS (CVE-2026-142748): Exploited RCE in Microsoft IIS（watchTowr, 2026-12-09 更新）"
+quote = "December 9, 2026: watchTowr Attacker Eye captures in-the-wild exploitation."
