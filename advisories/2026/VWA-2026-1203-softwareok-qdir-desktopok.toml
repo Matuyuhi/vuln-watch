@@ -1,0 +1,52 @@
+id = "VWA-2026-1203-softwareok-qdir-desktopok"
+revision = 1
+status = "active"
+published = 2026-12-03
+expires = 2027-01-02
+severity = "medium"
+confidence = "unverified"
+title = "Windows 用ユーティリティ Q-Dir / DesktopOK（SoftwareOK）の公式配布・自動更新のインストーラが改ざんされ、Python 製 RAT と別のバックドアを設置（2026-11-09 頃〜、開発元の公式発表なし）"
+summary = """
+Microsoft Threat Intelligence（2026-12-02）と AhnLab ASEC の報告によると、SoftwareOK が配布するファイルマネージャー Q-Dir とデスクトップアイコン配置保存ツール DesktopOK のインストーラ・更新プログラムが、公式のダウンロード・更新経路で改ざんされていた。
+改ざん版は本物のアプリを起動して見せかけつつ、Python 3.9 ランタイムごと Python 製 RAT（DeviceSync）を C:\\ProgramData\\Microsoft\\DeviceSync\\ 以下に展開し、Run キー（DeviceSyncUpdate_b2）やスケジュールタスクで常駐する。一部の端末ではさらに独自の C2 を持つネイティブのバックドアも入れられた。
+ASEC は Q-Dir 12.83.0.0 / 12.84.0.0 / 12.85.0.0 と DesktopOK 12.82.0.0 / 12.85.0.0 を改ざんが確認された版として挙げ（同じ版でもすべてが改ざんされていたわけではない）、パッケージマネージャーやソフト配布システム、既存インストールの自動更新経由でも感染している。アプリを削除・再インストールしてもバックドアは残る。
+改ざんの手口と配布期間は不明で、開発者は 12.84 の更新履歴で「ウイルスは存在しなかった」としており、2026-12-03 時点で開発元の公式な事故報告は確認できていない。"""
+cves = []
+actions = [
+  "Q-Dir / DesktopOK を 2026-11 以降にインストール・更新した Windows 端末は侵害された可能性があるものとして扱い、C:\\ProgramData\\Microsoft\\DeviceSync 以下の Python 環境、Run キー DeviceSyncUpdate_b2、スケジュールタスク \\UPnp\\MicrosoftEdge_dcntel、外部への通信の痕跡を確認する",
+  "ソフト配布の共有フォルダ・ミラー・キャッシュ・同期フォルダから該当インストーラやポータブル版を取り除き、ファイル名ではなくハッシュで照合して置き換える",
+  "バックドアが動いた端末は隔離し、Python 製 RAT とその自動起動に加えて 2 つ目のネイティブバックドアも別に調べて削除する。整合性を確かめられない端末は再構築し、その端末で使った認証情報を入れ替える",
+  "（独自提案）開発元が原因と安全な版を公表するまで Q-Dir / DesktopOK の自動更新を止め、新規導入を控える",
+]
+
+[[affects]]
+name = "Q-Dir（SoftwareOK、改ざんが確認された版: 12.83.0.0 / 12.84.0.0 / 12.85.0.0）"
+keywords = ["q-dir"]
+
+[[affects]]
+name = "DesktopOK（SoftwareOK、改ざんが確認された版: 12.82.0.0 / 12.85.0.0）"
+keywords = ["desktopok"]
+
+[[references]]
+url = "https://www.microsoft.com/en-us/security/blog/2026/12/02/unpacking-the-softwareok-attack-chain-a-python-rat-and-native-backdoor/"
+kind = "secondary"
+title = "Unpacking the SoftwareOK attack chain: A Python RAT and native backdoor（Microsoft Threat Intelligence, 2026-12-02）"
+quote = "Organizations should remove affected packages from deployment paths, isolate devices on which the backdoor ran, remove the persistence mechanisms, and investigate the later native payload separately."
+
+[[references]]
+url = "https://www.bleepingcomputer.com/news/security/q-dir-and-desktopok-windows-utilities-compromised-to-push-python-rat/"
+kind = "secondary"
+title = "Q-Dir and DesktopOK Windows utilities compromised to push Python RAT（BleepingComputer, 2026-11-28、11-29 更新、ASEC の対象版一覧を引用）"
+quote = "ASEC could not determine how the installers were replaced or establish the timeframe during which the malicious versions were distributed."
+
+[[references]]
+url = "https://thehackernews.com/2026/11/hackers-trojanize-official-q-dir-and.html"
+kind = "secondary"
+title = "Hackers Trojanize Official Q-Dir and DesktopOK Downloads to Deliver Remote Access Malware（The Hacker News, 2026-11-27）"
+quote = "Evidence indicates that malicious files were generated not only when users downloaded the programs directly from the official download page but also during the update process of previously installed legitimate programs"
+
+[[references]]
+url = "https://www.softwareok.com/?seite=Freeware/Q-Dir"
+kind = "secondary"
+title = "Q-Dir 公式ページ（SoftwareOK、12.84 の更新履歴で誤検知と説明）"
+quote = "Update necessitated by a false-positive virus alert on the MS Windows."
