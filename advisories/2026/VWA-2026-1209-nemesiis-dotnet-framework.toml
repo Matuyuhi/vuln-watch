@@ -1,23 +1,27 @@
 id = "VWA-2026-1209-nemesiis-dotnet-framework"
-revision = 1
+revision = 2
 status = "active"
 published = 2026-12-09
+updated = 2026-12-10
 expires = 2027-01-08
 severity = "critical"
 confidence = "confirmed"
-title = "IIS 上の ASP.NET（.NET Framework）に認証不要の RCE（通称 NemesIIS、CVE-2026-142748）、細工したパス 1 回でコード実行、12-08 の修正の翌日に悪用を watchTowr が観測、.NET Framework の更新が必要"
+title = "IIS 上の ASP.NET（.NET Framework）に認証不要の RCE（通称 NemesIIS、CVE-2026-142748）、細工したパス 1 回でコード実行、12-08 の修正直後から大規模に悪用され 12-09 に CISA KEV 入り、ASP.NET のマシンキー窃取も報告、.NET Framework の更新と侵害調査が必要"
 summary = """
 Microsoft は 2026-12-08 の月例更新で .NET Framework の認証不要リモートコード実行 CVE-2026-142748（CVSS 9.8、通称 NemesIIS）を修正した。
 実行時コンパイルを許可した ASP.NET アプリケーションに細工したリクエストを送ると、アプリの権限でコードを実行できる。
 発見者は、IIS と ASP.NET を有効にしただけの新規の Windows（既定の Web サイトのまま）でも影響を受けたとしている。
-.NET Framework 3.5 / 4.6.2〜4.8.1 を使う Windows 10 / 11 / Windows Server が対象で、Microsoft の評価は「Exploitation More Likely」。12-09 には watchTowr が実環境での悪用を観測したと報告している（12-09 時点で CISA KEV には未掲載）。
-IIS で ASP.NET アプリ（自社開発・市販製品を問わず）を公開しているすべての環境で、.NET Framework の更新と再起動が必要。"""
+.NET Framework 3.5 / 4.6.2〜4.8.1 を使う Windows 10 / 11 / Windows Server が対象で、Microsoft の評価は「Exploitation More Likely」。12-09 には watchTowr が実環境での悪用を観測し、CISA も同日 KEV に追加してフォレンジックによる確認（forensicTriage）を求めた（連邦機関の期限は 12-12）。
+報道によると、修正公開から数時間で大規模な悪用が始まり、Huntress は数百組織の 1,300 台超の侵害を確認、侵入後にマシンキー（更新後も持続的なアクセスを可能にする）の窃取やマルウェア設置が行われている。Exchange（Outlook on the web）、SharePoint Server、RD Web Access、WSUS など IIS 上の ASP.NET を使う製品も影響を受けるとされる。
+IIS で ASP.NET アプリ（自社開発・市販製品を問わず）を公開しているすべての環境で、.NET Framework の更新と再起動に加え、12-08 以降に公開していたサーバーは侵害の有無の確認が必要。"""
 cves = ["CVE-2026-142748"]
 actions = [
   "12-08 の .NET Framework のセキュリティ更新を適用し、サーバーを再起動する（修正後のバージョンは 4.8.1: 4.8.9366.0、4.8: 4.8.4813.0、4.6.2〜4.7.2: 4.7.4152.0、3.5: 2.0.50727.8990 / 9077 / 9192 のいずれか。組み合わせごとの値は cve.org のレコードを参照）",
   "インターネットに公開している IIS + ASP.NET のサーバーを最優先で更新する（watchTowr の推奨）",
   "すぐに更新できないサーバーには暫定の緩和策（Azure WAF のカスタムルールなど）を入れる。ただし更新の代わりにはならない",
-  "（独自提案）12-08 以降の IIS ログで異常なパスへのリクエストと、Web アプリのプロセスから起動された不審な子プロセスを確認する",
+  "CISA KEV の要求に従い、更新に加えて 12-08 以降に公開していたサーバーの侵害の有無をフォレンジックで確認する",
+  "（独自提案）更新前に公開していたサーバーは ASP.NET のマシンキーが盗まれた前提で machineKey を再生成・入れ替える（窃取は BleepingComputer が報道）",
+  "（独自提案）12-08 以降の IIS ログで 259 文字を超える長いパスや異常なパスへのリクエストと、Web アプリのプロセスから起動された不審な子プロセスを確認する",
 ]
 
 [[affects]]
@@ -38,7 +42,19 @@ title = "CVE-2026-142748（cve.org、CNA: Microsoft、.NET Framework 3.5 / 4.6.2
 quote = "Improper control of generation of code ('code injection') in .NET Framework allows an unauthorized attacker to execute code over a network."
 
 [[references]]
+url = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+kind = "primary"
+title = "CISA Known Exploited Vulnerabilities Catalog（JSON、CVE-2026-142748 は dateAdded 2026-12-09・dueDate 2026-12-12、forensicTriage: Yes）"
+quote = "Microsoft .NET Framework contains a code injection vulnerability in the ASP.NET dynamic compilation pipeline that allows an unauthenticated attacker to execute arbitrary code via a specially crafted HTTP request path processed by an affected application."
+
+[[references]]
 url = "https://watchtowr.com/intelligence/nemesiis-microsoft-iis-remote-code-execution-cve-2026-142748/"
 kind = "secondary"
-title = "NemesIIS (CVE-2026-142748): Exploited RCE in Microsoft IIS（watchTowr, 2026-12-09 更新）"
+title = "NemesIIS (CVE-2026-142748): Exploited RCE in Microsoft IIS（watchTowr, 2026-12-10 更新）"
 quote = "December 9, 2026: watchTowr Attacker Eye captures in-the-wild exploitation."
+
+[[references]]
+url = "https://www.bleepingcomputer.com/news/security/critical-nemesiis-microsoft-flaw-now-widely-exploited-in-attacks/"
+kind = "secondary"
+title = "Critical NemesIIS Microsoft flaw now widely exploited in attacks（BleepingComputer, 2026-12-10、Huntress・GreyNoise・Mandiant・NCSC の発言を引用）"
+quote = "attackers breaching vulnerable systems to steal ASP.NET machine keys (which allow persistent access even after patching) and deploying malware"
