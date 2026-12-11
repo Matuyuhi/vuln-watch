@@ -1,26 +1,31 @@
 id = "VWA-2026-1209-nemesiis-dotnet-framework"
-revision = 2
+revision = 3
 status = "active"
 published = 2026-12-09
-updated = 2026-12-10
+updated = 2026-12-11
 expires = 2027-01-08
 severity = "critical"
 confidence = "confirmed"
-title = "IIS 上の ASP.NET（.NET Framework）に認証不要の RCE（通称 NemesIIS、CVE-2026-142748）、細工したパス 1 回でコード実行、12-08 の修正直後から大規模に悪用され 12-09 に CISA KEV 入り、ASP.NET のマシンキー窃取も報告、.NET Framework の更新と侵害調査が必要"
+title = "IIS 上の ASP.NET（.NET Framework）に認証不要の RCE（通称 NemesIIS、CVE-2026-142748）、細工したパス 1 回でコード実行、12-08 の修正直後から大規模に悪用され 12-09 に CISA KEV 入り、ASP.NET のマシンキー窃取も報告、12-10 には別の IIS の RCE（CVE-2026-105519、Forms 認証を使うアプリが対象）も悪用され定例外の更新と KEV 入り、Windows と .NET Framework の両方の更新と侵害調査が必要"
 summary = """
 Microsoft は 2026-12-08 の月例更新で .NET Framework の認証不要リモートコード実行 CVE-2026-142748（CVSS 9.8、通称 NemesIIS）を修正した。
 実行時コンパイルを許可した ASP.NET アプリケーションに細工したリクエストを送ると、アプリの権限でコードを実行できる。
 発見者は、IIS と ASP.NET を有効にしただけの新規の Windows（既定の Web サイトのまま）でも影響を受けたとしている。
 .NET Framework 3.5 / 4.6.2〜4.8.1 を使う Windows 10 / 11 / Windows Server が対象で、Microsoft の評価は「Exploitation More Likely」。12-09 には watchTowr が実環境での悪用を観測し、CISA も同日 KEV に追加してフォレンジックによる確認（forensicTriage）を求めた（連邦機関の期限は 12-12）。
 報道によると、修正公開から数時間で大規模な悪用が始まり、Huntress は数百組織の 1,300 台超の侵害を確認、侵入後にマシンキー（更新後も持続的なアクセスを可能にする）の窃取やマルウェア設置が行われている。Exchange（Outlook on the web）、SharePoint Server、RD Web Access、WSUS など IIS 上の ASP.NET を使う製品も影響を受けるとされる。
-IIS で ASP.NET アプリ（自社開発・市販製品を問わず）を公開しているすべての環境で、.NET Framework の更新と再起動に加え、12-08 以降に公開していたサーバーは侵害の有無の確認が必要。"""
-cves = ["CVE-2026-142748"]
+さらに 12-10、Microsoft は IIS の別の脆弱性 CVE-2026-105519（Critical、CVSS 8.1、パス同値性の解決の不備）について、公開済みかつ悪用が確認されたとして定例外（out-of-band）の更新を Windows 10 / 11 / Windows Server 2016〜2025 向けに公開し、CISA も同日 KEV に追加した（連邦機関の期限は 12-13、forensicTriage: Yes）。
+こちらは ASP.NET の Forms 認証と構成によるアクセス制限を使うアプリが対象で、認証不要・ユーザー操作不要の細工したリクエストでアクセス制限の回避・情報漏えい・DoS、最悪の場合はリモートコード実行に至る。Microsoft は、盗まれたマシンキーで更新後もアクセスを維持されるおそれがあるとして、侵害が疑われる場合はマシンキーの調査と入れ替えを求めている。
+IIS で ASP.NET アプリ（自社開発・市販製品を問わず）を公開しているすべての環境で、12-08 の .NET Framework の更新と 12-10 の Windows の定例外更新の両方を適用して再起動し、12-08 以降に公開していたサーバーは侵害の有無の確認が必要。"""
+cves = ["CVE-2026-142748", "CVE-2026-105519"]
 actions = [
   "12-08 の .NET Framework のセキュリティ更新を適用し、サーバーを再起動する（修正後のバージョンは 4.8.1: 4.8.9366.0、4.8: 4.8.4813.0、4.6.2〜4.7.2: 4.7.4152.0、3.5: 2.0.50727.8990 / 9077 / 9192 のいずれか。組み合わせごとの値は cve.org のレコードを参照）",
-  "インターネットに公開している IIS + ASP.NET のサーバーを最優先で更新する（watchTowr の推奨）",
+  "12-10 の Windows の定例外（out-of-band）更新（CVE-2026-105519）も適用して再起動する。12-08 の月例更新が未適用なら累積の定例外更新 1 つで両方の修正が入り、再起動は 1 回で済む（KB5143578〜KB5143584 / KB5143587 / KB5143588 は Windows のバージョンごとに異なる。MSRC のブログを参照）",
+  "インターネットに公開している IIS サーバーと、機密・業務上重要なアプリを載せた IIS サーバーを最優先で更新し、その後に残りを更新する（Microsoft と watchTowr の推奨）",
+  "更新が正しく適用されたことを更新管理ツールで確認する（Microsoft の推奨）",
   "すぐに更新できないサーバーには暫定の緩和策（Azure WAF のカスタムルールなど）を入れる。ただし更新の代わりにはならない",
   "CISA KEV の要求に従い、更新に加えて 12-08 以降に公開していたサーバーの侵害の有無をフォレンジックで確認する",
-  "（独自提案）更新前に公開していたサーバーは ASP.NET のマシンキーが盗まれた前提で machineKey を再生成・入れ替える（窃取は BleepingComputer が報道）",
+  "侵害が疑われるサーバーでは ASP.NET のマシンキーなどの漏えいを調査し、漏えいしたマシンキーを Microsoft の手順で入れ替える（入れ替えは認証や保護データに影響するので計画的に）。鍵の入れ替えだけでは攻撃者のアクセスは除去されないため、侵害されたサーバーは調査・復旧する（Microsoft の推奨）",
+  "（独自提案）更新前に公開していたサーバーは、侵害の兆候がなくても ASP.NET のマシンキーが盗まれた前提で machineKey を再生成・入れ替える（窃取は BleepingComputer が報道）",
   "（独自提案）12-08 以降の IIS ログで 259 文字を超える長いパスや異常なパスへのリクエストと、Web アプリのプロセスから起動された不審な子プロセスを確認する",
 ]
 
@@ -28,6 +33,11 @@ actions = [
 name = "Microsoft .NET Framework（IIS 上の ASP.NET）"
 keywords = ["asp.net", ".net framework", "iis"]
 fixed_versions = ["4.8.9366.0", "4.8.4813.0", "4.7.4152.0"]
+
+[[affects]]
+name = "Microsoft Internet Information Services（Windows 10 / 11 / Windows Server 2016〜2025、CVE-2026-105519）"
+keywords = ["iis", "internet information services", "asp.net"]
+fixed_versions = ["10.0.14393.9784", "10.0.17763.9625", "10.0.19044.7943", "10.0.19045.7943", "10.0.20348.6019", "10.0.26100.10251", "10.0.26100.34034", "10.0.26200.10251", "10.0.26300.10251", "10.0.28000.3782"]
 
 [[references]]
 url = "https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability?$filter=cveNumber%20eq%20%27CVE-2026-142748%27"
@@ -58,3 +68,27 @@ url = "https://www.bleepingcomputer.com/news/security/critical-nemesiis-microsof
 kind = "secondary"
 title = "Critical NemesIIS Microsoft flaw now widely exploited in attacks（BleepingComputer, 2026-12-10、Huntress・GreyNoise・Mandiant・NCSC の発言を引用）"
 quote = "attackers breaching vulnerable systems to steal ASP.NET machine keys (which allow persistent access even after patching) and deploying malware"
+
+[[references]]
+url = "https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability?$filter=cveNumber%20eq%20%27CVE-2026-105519%27"
+kind = "primary"
+title = "CVE-2026-105519 Microsoft Internet Information Services Remote Code Execution Vulnerability（MSRC Security Update Guide の API、2026-12-10、Critical・Exploitation Detected・公開済み）"
+quote = "Successful exploitation requires an affected application to use ASP.NET Forms authentication and configuration-based access restrictions on a protected endpoint."
+
+[[references]]
+url = "https://www.microsoft.com/en-us/msrc/blog/2026/12/customer-guidance-for-the-out-of-band-iis-security-update-cve-2026-105519"
+kind = "primary"
+title = "Customer guidance for the out-of-band IIS security update CVE-2026-105519（MSRC ブログ、2026-12-10、Windows のバージョンごとの KB 番号とマシンキーの入れ替えの指針）"
+quote = "Attackers may use stolen machine keys to maintain access after the security update is installed."
+
+[[references]]
+url = "https://cveawg.mitre.org/api/cve/CVE-2026-105519"
+kind = "primary"
+title = "CVE-2026-105519（cve.org、CNA: Microsoft、Windows 10 / 11 / Windows Server 2016〜2025 の影響範囲と修正後のビルド番号）"
+quote = "Microsoft Internet Information Services Remote Code Execution Vulnerability"
+
+[[references]]
+url = "https://thehackernews.com/2026/12/microsoft-releases-emergency-patch-for.html"
+kind = "secondary"
+title = "Microsoft Issues Emergency Patch for Another Actively Exploited IIS RCE Vulnerability（The Hacker News, 2026-12-11、Censys の推計と Huntress の 3,247 台の観測を引用）"
+quote = "aware of active exploitation"
