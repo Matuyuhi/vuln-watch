@@ -1,27 +1,31 @@
 id = "VWA-2026-1209-nemesiis-dotnet-framework"
-revision = 2
+revision = 3
 status = "active"
 published = 2026-12-09
-updated = 2026-12-10
+updated = 2026-12-12
 expires = 2027-01-08
 severity = "critical"
 confidence = "confirmed"
-title = "IIS 上の ASP.NET（.NET Framework）に認証不要の RCE（通称 NemesIIS、CVE-2026-142748）、細工したパス 1 回でコード実行、12-08 の修正直後から大規模に悪用され 12-09 に CISA KEV 入り、ASP.NET のマシンキー窃取も報告、.NET Framework の更新と侵害調査が必要"
+title = "IIS 上の ASP.NET（.NET Framework）に認証不要の RCE（通称 NemesIIS、CVE-2026-142748）が大規模に悪用され KEV 入り、12-10 には IIS 本体の別の脆弱性（CVE-2026-105519）も悪用中として Windows の帯域外更新が公開、.NET Framework（12-08）と Windows（12-10）の両方の更新・再起動と侵害調査が必要"
 summary = """
 Microsoft は 2026-12-08 の月例更新で .NET Framework の認証不要リモートコード実行 CVE-2026-142748（CVSS 9.8、通称 NemesIIS）を修正した。
 実行時コンパイルを許可した ASP.NET アプリケーションに細工したリクエストを送ると、アプリの権限でコードを実行できる。
 発見者は、IIS と ASP.NET を有効にしただけの新規の Windows（既定の Web サイトのまま）でも影響を受けたとしている。
 .NET Framework 3.5 / 4.6.2〜4.8.1 を使う Windows 10 / 11 / Windows Server が対象で、Microsoft の評価は「Exploitation More Likely」。12-09 には watchTowr が実環境での悪用を観測し、CISA も同日 KEV に追加してフォレンジックによる確認（forensicTriage）を求めた（連邦機関の期限は 12-12）。
 報道によると、修正公開から数時間で大規模な悪用が始まり、Huntress は数百組織の 1,300 台超の侵害を確認、侵入後にマシンキー（更新後も持続的なアクセスを可能にする）の窃取やマルウェア設置が行われている。Exchange（Outlook on the web）、SharePoint Server、RD Web Access、WSUS など IIS 上の ASP.NET を使う製品も影響を受けるとされる。
-IIS で ASP.NET アプリ（自社開発・市販製品を問わず）を公開しているすべての環境で、.NET Framework の更新と再起動に加え、12-08 以降に公開していたサーバーは侵害の有無の確認が必要。"""
-cves = ["CVE-2026-142748"]
+12-10 には Microsoft が IIS 本体の別の脆弱性 CVE-2026-105519（Critical、公開済み・悪用確認）を修正する Windows の帯域外（OOB）更新を公開した。アクセス制限の回避により、構成によっては機密情報の漏えいやリモートコード実行、従来の ASP.NET でのマシンキーの抽出につながる。CISA も 12-10 に KEV に追加した（期限 12-13）。
+Microsoft は両 CVE の悪用を追跡しており、12-08 の .NET Framework 更新と 12-10 の Windows OOB 更新の両方を入れて再起動（IIS の再起動やアプリケーションプールのリサイクルでは不十分）するよう求めている。IIS で ASP.NET アプリ（自社開発・市販製品を問わず）を公開しているすべての環境で、両方の更新に加え、12-08 以降に公開していたサーバーは侵害の有無の確認が必要。"""
+cves = ["CVE-2026-142748", "CVE-2026-105519"]
 actions = [
   "12-08 の .NET Framework のセキュリティ更新を適用し、サーバーを再起動する（修正後のバージョンは 4.8.1: 4.8.9366.0、4.8: 4.8.4813.0、4.6.2〜4.7.2: 4.7.4152.0、3.5: 2.0.50727.8990 / 9077 / 9192 のいずれか。組み合わせごとの値は cve.org のレコードを参照）",
-  "インターネットに公開している IIS + ASP.NET のサーバーを最優先で更新する（watchTowr の推奨）",
+  "12-10 の Windows の帯域外更新（CVE-2026-105519、KB5143578〜KB5143588 のうち該当するもの）も適用する。12-08 の Windows 更新が未適用なら 12-10 の帯域外更新がそれを置き換える。両方の更新を入れてから再起動すればよいが、IIS の再起動やアプリケーションプールのリサイクルでは不十分（Microsoft の推奨）",
+  "インターネットに公開している IIS + ASP.NET のサーバーを最優先で更新する（watchTowr・Microsoft の推奨）",
   "すぐに更新できないサーバーには暫定の緩和策（Azure WAF のカスタムルールなど）を入れる。ただし更新の代わりにはならない",
   "CISA KEV の要求に従い、更新に加えて 12-08 以降に公開していたサーバーの侵害の有無をフォレンジックで確認する",
-  "（独自提案）更新前に公開していたサーバーは ASP.NET のマシンキーが盗まれた前提で machineKey を再生成・入れ替える（窃取は BleepingComputer が報道）",
+  "侵害が疑われるサーバーは Web シェル、w3wp.exe の不審な子プロセス、マシンキーの漏えいを調べ、漏えいのおそれがあれば Microsoft の手順でマシンキーを入れ替える。更新だけでは盗まれたキーによるアクセスは止まらない（Microsoft の推奨）",
+  "（独自提案）侵害の痕跡が見つからなくても、更新前に公開していたサーバーは machineKey の入れ替えを検討する",
   "（独自提案）12-08 以降の IIS ログで 259 文字を超える長いパスや異常なパスへのリクエストと、Web アプリのプロセスから起動された不審な子プロセスを確認する",
+  "IIS・WAF のログで cookieless の (X( 形式、/..? や %2e%2e などのトラバーサル、WebResource.axd へのリクエストと、保護されたページへの想定外のアクセスを確認する（CVE-2026-105519 の痕跡として Microsoft が提示）",
 ]
 
 [[affects]]
@@ -29,11 +33,33 @@ name = "Microsoft .NET Framework（IIS 上の ASP.NET）"
 keywords = ["asp.net", ".net framework", "iis"]
 fixed_versions = ["4.8.9366.0", "4.8.4813.0", "4.7.4152.0"]
 
+[[affects]]
+name = "Microsoft IIS（Windows / Windows Server、CVE-2026-105519）"
+keywords = ["iis", "internet information services"]
+
 [[references]]
 url = "https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability?$filter=cveNumber%20eq%20%27CVE-2026-142748%27"
 kind = "primary"
 title = "CVE-2026-142748 .NET Framework Remote Code Execution Vulnerability（MSRC Security Update Guide の API、2026-12-08、Critical・Exploitation More Likely）"
 quote = "An unauthenticated attacker could send a specially crafted request to an affected ASP.NET application running on .NET Framework that allows runtime compilation."
+
+[[references]]
+url = "https://www.microsoft.com/en-us/msrc/blog/2026/12/customer-guidance-for-the-out-of-band-iis-security-update-cve-2026-105519"
+kind = "primary"
+title = "Customer guidance for the out-of-band IIS security update CVE-2026-105519（MSRC, 2026-12-10、12-11 更新、Windows 版ごとの KB 一覧つき）"
+quote = "Microsoft rates this vulnerability Critical, and we are aware of active exploitation."
+
+[[references]]
+url = "https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/"
+kind = "primary"
+title = "Critical ASP.NET and IIS vulnerabilities: Exploitation, mitigation, and Microsoft guidance（Microsoft Security Blog, 2026-12-11、両 CVE の対策と痕跡）"
+quote = "Install the December 10 OOB Windows update for CVE-2026-105519 and the December 8 .NET Framework update for CVE-2026-142748."
+
+[[references]]
+url = "https://api.msrc.microsoft.com/sug/v2.0/en-US/vulnerability?$filter=cveNumber%20eq%20%27CVE-2026-105519%27"
+kind = "primary"
+title = "CVE-2026-105519 Microsoft Internet Information Services Remote Code Execution Vulnerability（MSRC Security Update Guide の API、2026-12-10、Critical・公開済み・悪用確認）"
+quote = "Improper resolution of path equivalence in Microsoft Internet Information Services allows an unauthorized attacker to execute code over a network."
 
 [[references]]
 url = "https://cveawg.mitre.org/api/cve/CVE-2026-142748"
@@ -44,7 +70,7 @@ quote = "Improper control of generation of code ('code injection') in .NET Frame
 [[references]]
 url = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 kind = "primary"
-title = "CISA Known Exploited Vulnerabilities Catalog（JSON、CVE-2026-142748 は dateAdded 2026-12-09・dueDate 2026-12-12、forensicTriage: Yes）"
+title = "CISA Known Exploited Vulnerabilities Catalog（JSON、CVE-2026-142748 は dateAdded 2026-12-09・dueDate 2026-12-12、CVE-2026-105519 は dateAdded 2026-12-10・dueDate 2026-12-13、いずれも forensicTriage: Yes）"
 quote = "Microsoft .NET Framework contains a code injection vulnerability in the ASP.NET dynamic compilation pipeline that allows an unauthenticated attacker to execute arbitrary code via a specially crafted HTTP request path processed by an affected application."
 
 [[references]]
