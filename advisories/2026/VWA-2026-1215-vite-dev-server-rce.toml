@@ -1,0 +1,60 @@
+id = "VWA-2026-1215-vite-dev-server-rce"
+revision = 1
+status = "active"
+published = 2026-12-15
+expires = 2027-01-14
+severity = "high"
+confidence = "confirmed"
+title = "ネットワークに公開した Vite 開発サーバーの認証不要 RCE（CVE-2026-140097）が悪用され KEV 入り、12-12 から Claude Code・Codex などの AI コーディングツールの認証情報と SSH 鍵を盗むバックドアが出回る、Vite の更新と認証情報の入れ替えが必要"
+summary = """
+フロントエンドのビルドツール Vite（4.0.0 以降）と vite-plus の開発サーバーに、認証不要のリモートコード実行 CVE-2026-140097（CVSS 9.1）がある。
+`--host` や `server.host` で開発サーバーをネットワークに公開している場合に、細工したリクエストでローカルファイルの読み取りと開発サーバーのプロセスでの任意コード実行ができる。修正版は Vite 6.4.6 / 7.3.8 / 8.1.7 / 8.2.5 / 8.3.7 と vite-plus 1.5.1。
+CISA は 2026-12-11 に KEV に追加し、フォレンジックによる確認（forensicTriage）を求めた（連邦機関の期限は 12-14）。KEV は、この脆弱性が多数の製品で使われるオープンソース部品に影響しうると注記している。Vite は多くの Web フレームワークの開発環境に組み込まれている。
+Lupovis によると、11-15 から悪用が観測されており、12-12 からは別の攻撃グループが開発サーバーのメモリ内に隠しエンドポイント `/_sw_rpc` を仕込み、Claude Code・OpenAI Codex・Antigravity・Gemini CLI の認証情報、クラウドや .env のシークレットを盗み、sudo や Docker ソケット経由で root を取り、攻撃者の SSH 鍵を設置して被害者の SSH 秘密鍵も持ち出している。
+開発サーバーを公開していた環境は、Vite の更新だけでなく、侵害の有無の確認と、そのマシンから読めた認証情報・SSH 鍵の入れ替えが必要。"""
+cves = ["CVE-2026-140097"]
+actions = [
+  "Vite を 6.4.6 / 7.3.8 / 8.1.7 / 8.2.5 / 8.3.7 以降、vite-plus を 1.5.1 以降に更新する（Vite を組み込んだフレームワークやテンプレートは、依存の Vite が修正版になっているか lockfile で確認する）",
+  "`--host` や `server.host`（0.0.0.0 など）で開発サーバーをネットワークに公開していないか確認し、localhost に限定するか VPN・認証付きプロキシの内側に置く（Lupovis の推奨）",
+  "公開していた開発サーバーは侵害を疑い、CISA KEV の要求どおりフォレンジックで確認する。`/_sw_rpc` への POST や `/@id/__vite-browser-external:` `/@id/__vite-optional-peer-dep:` にバッククォート（%60）が続くリクエストをログで探す（Lupovis の IoC）",
+  "感染した開発サーバーは通常のシグナルを無視するため `kill -9` で停止する（Lupovis の推奨）",
+  "`~/.ssh/authorized_keys` と `/root/.ssh/authorized_keys` の見覚えのない鍵、`/etc/sudoers.d/99-*` の不審なファイル、最近の特権コンテナの起動を確認する（Lupovis の推奨）",
+  "侵害が疑われるマシンの SSH 秘密鍵はすべて盗まれたものとして入れ替え、Claude Code・Codex からサインアウトしてトークンを失効させ、Google のアプリ連携とサービスアカウント鍵、.env や Compose・設定ファイルのシークレットを入れ替える（Lupovis の推奨）",
+  "（独自提案）CI やコンテナで `vite --host` や `vite preview --host` を外部から到達できる形で動かしていないかも確認する",
+]
+
+[[affects]]
+name = "Vite（開発サーバー）"
+keywords = ["vite"]
+packages = ["npm:vite"]
+fixed_versions = ["6.4.6", "7.3.8", "8.1.7", "8.2.5", "8.3.7"]
+
+[[affects]]
+name = "vite-plus"
+keywords = ["vite-plus"]
+packages = ["npm:vite-plus"]
+fixed_versions = ["1.5.1"]
+
+[[references]]
+url = "https://cveawg.mitre.org/api/cve/CVE-2026-140097"
+kind = "primary"
+title = "CVE-2026-140097: Vite: Remote code execution using `__vite-browser-external` virtual module（cve.org、CNA: GitHub、GHSA-p4f5-76q4-ffq7、影響範囲と修正版）"
+quote = "A remote unauthenticated attacker can inject an import that adds an outside file to the server.fs module allow list and can reach server-side evaluation through new Worker or import.meta.glob processing, allowing disclosure of local files and arbitrary code execution in the development-server process."
+
+[[references]]
+url = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+kind = "primary"
+title = "CISA Known Exploited Vulnerabilities Catalog（JSON、CVE-2026-140097 は dateAdded 2026-12-11・dueDate 2026-12-14、forensicTriage: Yes）"
+quote = "Vite contains an improper encoding or escaping of output vulnerability that allows an unauthenticated remote attacker to inject code through crafted module identifiers."
+
+[[references]]
+url = "https://www.lupovis.io/blog/vite-sw-rpc-backdoor-claude-codex-antigravity"
+kind = "secondary"
+title = "A second Vite backdoor: the _sw_rpc kit（Lupovis, 2026-12-13、IoC・検知ルール・対策つき）"
+quote = "Developer and AI tool credentials are now the first thing these crews look for, not an afterthought."
+
+[[references]]
+url = "https://thehackernews.com/2026/12/attackers-exploit-critical-vite-bug-to.html"
+kind = "secondary"
+title = "Attackers Exploit Critical Vite Bug to Plant Backdoor Targeting Claude Code and Codex（The Hacker News, 2026-12-14）"
+quote = "According to Lupovis, 48 addresses located across 39 networks in 20 countries have been found to carry the former."
