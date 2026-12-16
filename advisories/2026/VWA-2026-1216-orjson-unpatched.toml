@@ -1,0 +1,57 @@
+id = "VWA-2026-1216-orjson-unpatched"
+revision = 1
+status = "active"
+published = 2026-12-16
+expires = 2027-01-15
+severity = "high"
+confidence = "confirmed"
+title = "Python の JSON ライブラリ orjson（最新 3.13.0 を含む）にヒープ破壊・キャッシュ汚染の脆弱性 5 件（CVE-2026-111182 ほか）、メンテナーが応答せず修正版なし、標準 json / jiter か一時フォーク meteorjson への移行が必要"
+summary = """
+Python の高速 JSON ライブラリ orjson に、Trail of Bits と OpenAI が独立に見つけた未修正の脆弱性が 2026-12-08〜10 に公開された。信頼できないデータを orjson.dumps() でシリアライズするとヒープの境界外書き込みが起き（入れ子の配列や NumPy float64 配列）、両チームとも検証環境でコード実行を実証している。
+また orjson.loads() のキー・キャッシュの弱いハッシュを悪用すると、解析結果のキーを書き換えられ、同じワーカーの別のリクエストの解析結果にまで影響する（JWT の中身を admin に書き換える例が示されている）。
+影響は最新の 3.13.0、3.12.x / 3.11.x 全体と少なくとも 3.10.6 以降（一部の 3.8.x の wheel も）で、古い版も影響しうるためダウングレードは対策にならない。メンテナーは 8 月からの連絡に応じず、CERT/CC も「パッチは出ていない」としている。
+orjson には直接約 3,000、間接に約 17,000 のパッケージが依存しており、Web フレームワークや AI 関連ツールなどを通じて気づかずに入っていることが多い。悪用は報告されていない。
+CVE は OpenAI 採番の CVE-2026-111182 / 111186 / 111189 と CERT/CC 採番の CVE-2026-120505 / 120506。"""
+cves = ["CVE-2026-111182", "CVE-2026-111186", "CVE-2026-111189", "CVE-2026-120506"]
+actions = [
+  "直接・間接の依存に orjson が入っていないか確認する（`uv tree --frozen --invert --package orjson`、または `pip show orjson` の Required-by。Trail of Bits の手順）",
+  "orjson を Python 標準の json モジュールか jiter に移行する。すぐに移れない場合は Trail of Bits の一時フォーク meteorjson（orjson 3.13 と同じ API、2027-05-31 まで保守）に置き換える（Trail of Bits の推奨）",
+  "orjson を依存に持つ他のパッケージは orjson を必要としない更新版を探し、なければ `meteorjson[orjson]` の互換シムを使う。シムは元の orjson を削除しないため、uv なら `exclude-dependencies = [\"orjson\"]` で除外する（Trail of Bits の手順）",
+  "移行まで orjson.dumps() に渡すデータを検証し、入れ子の深さを 200 未満に制限し、OPT_SERIALIZE_NUMPY を使う場合は配列のサイズと値を検証する。最小権限・サンドボックスで動かす（CERT/CC の暫定策）",
+  "（独自提案）コンテナイメージや配布済みアプリに同梱された orjson も対象として棚卸しする",
+]
+
+[[affects]]
+name = "orjson（Python）"
+keywords = ["orjson"]
+packages = ["pypi:orjson"]
+
+[[references]]
+url = "https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/"
+kind = "primary"
+title = "Unpatched critical vulnerabilities in orjson（Trail of Bits / OpenAI、発見者による公開、2026-12-10、12-11 更新）"
+quote = "There is no patched upstream release of orjson ."
+
+[[references]]
+url = "https://kb.cert.org/vuls/api/691395/"
+kind = "primary"
+title = "VU#691395 - Heap-based buffer overflow in orjson can lead to out-of-bounds write（CERT/CC の VINCE API、2026-12-08、12-10 改訂）"
+quote = "As of this disclosure, the vendor has not responded to multiple contact attempts or released patches to address these vulnerabilities."
+
+[[references]]
+url = "https://cveawg.mitre.org/api/cve/CVE-2026-120506"
+kind = "primary"
+title = "CVE-2026-120506（cve.org、CNA: CERT/CC、影響を受ける版の一覧）"
+quote = "Affected versions include orjson 3.10.6 through 3.13.0 on all platforms"
+
+[[references]]
+url = "https://pypi.org/pypi/orjson/json"
+kind = "primary"
+title = "orjson · PyPI（JSON API、2026-12-16 時点の最新版は 3.13.0）"
+quote = "\"version\":\"3.13.0\""
+
+[[references]]
+url = "https://thehackernews.com/2026/12/python-library-with-238-million-monthly.html"
+kind = "secondary"
+title = "Python Library With 238 Million Monthly Downloads Has Unpatched Code Execution Flaws（The Hacker News）"
+quote = "No fixed orjson release exists"
