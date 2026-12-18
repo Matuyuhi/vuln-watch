@@ -1,0 +1,41 @@
+id = "VWA-2026-1218-redis-package-signing-key"
+revision = 1
+status = "active"
+published = 2026-12-18
+expires = 2027-01-17
+severity = "low"
+confidence = "confirmed"
+title = "Redis の開発環境が侵害され、packages.redis.io の APT / RPM 署名鍵を予防的に差し替え（2026-12-16）、packages.redis.io から Redis を入れている環境は旧鍵を削除して新しい鍵の設定が必要（配布物の改ざんはなし）"
+summary = """
+2026-12-14、攻撃者が侵害した GitHub トークンを使って Redis の公開・内部リポジトリに不正なワークフローを追加し、内部リポジトリでは一部の認証情報が漏れた。
+Redis は 12-16 に予防措置として packages.redis.io の Open Source 版パッケージ署名鍵を差し替え（APT と RPM で鍵を分離）、APT リポジトリのメタデータと RPM パッケージを再署名した。新しい鍵で検証され、旧鍵では拒否されることを確認したとしている。
+12-17 の更新で、Redis Open Source・Redis Software・Redis Cloud・モジュール・公式コンテナイメージ・クライアントライブラリのいずれも改ざんされていないとの調査結果が出ており、バージョンの巻き戻しや再インストールは不要。
+ただし packages.redis.io から Redis Open Source を入れている Debian / Ubuntu / RPM 系の環境は、次のインストール・更新の前に旧鍵を削除して新しい鍵を設定する必要がある（設定しないと apt / dnf の署名検証に失敗する）。新しいリリースは配布パイプラインの復旧まで一時停止中。"""
+cves = []
+actions = [
+  "packages.redis.io から Redis Open Source を入れている場合は、次のインストール・更新の前に旧署名鍵を削除し、Redis の APT / RPM インストール手順にある新しい鍵を設定する",
+  "APT の署名検証は有効のままにする",
+  "（独自提案）新しい鍵の指紋は Redis の公式ドキュメントなど別経路で確認してから信頼する",
+]
+
+[[affects]]
+name = "Redis Open Source（packages.redis.io の APT / RPM リポジトリ）"
+keywords = ["redis"]
+
+[[references]]
+url = "https://redis.io/blog/security-incident-redis-development-systems-122026/"
+kind = "primary"
+title = "Security Incident: Update on Redis development systems and software releases（Redis, 2026-12-16、12-17 23:26 UTC 更新）"
+quote = "remove the old signing key and configure the new one before your next install or update"
+
+[[references]]
+url = "https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/"
+kind = "primary"
+title = "Install Redis Open Source on Linux: APT（Redis Docs、署名鍵の取得手順）"
+quote = "curl -fsSL https://packages.redis.io/keys/deb | sudo gpg --dearmor --yes -o /usr/share/keyrings/redis-archive-keyring.gpg"
+
+[[references]]
+url = "https://thehackernews.com/2026/12/two-redis-engineers-github-accounts.html"
+kind = "secondary"
+title = "Two Redis Engineers' GitHub Accounts Hijacked in Attack Targeting Linux Package-Signing Key（The Hacker News）"
+quote = "Watch the signing key's fingerprint for any change, and verify any replacement through a different channel than the one it replaces."
