@@ -16,6 +16,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Security
 
 - `url` is updated from 2.5.8 to 2.5.9 for RUSTSEC-2026-0592: `Url::origin()` overflowed the stack and aborted the process on a URL with deeply nested `blob:` prefixes. vuln-watch calls it only to log where a `GITHUB_TOKEN` was not sent (a configured URL or a GitHub API next-page link that is not `https://api.github.com`).
+- `serde_json` is updated from 1.0.154 to 1.0.157 for RUSTSEC-2026-0649 (deserializing a `RawValue` from a map skipped JSON validation), RUSTSEC-2026-0650 (parsing a `Value` from untrusted input could overflow the stack) and RUSTSEC-2026-0659 (a `bool` map key could produce a non-UTF-8 error message). vuln-watch parses JSON from every API source with it.
+- The yanked `serde` 1.0.229 and `pin-project-lite` 0.2.17 are updated to 1.0.230 and 0.2.19, so `cargo deny check` passes again.
 
 ## [1.2.1] - 2026-11-17
 
