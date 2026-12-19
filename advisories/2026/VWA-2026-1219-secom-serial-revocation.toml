@@ -1,0 +1,59 @@
+id = "VWA-2026-1219-secom-serial-revocation"
+revision = 1
+status = "active"
+published = 2026-12-19
+expires = 2027-01-18
+severity = "high"
+confidence = "confirmed"
+title = "セコムトラストシステムズの証明書シリアル番号生成に不備、セコムパスポート for Web・JPRS・NII（UPKI）のサーバー証明書を 2026-12-19 から一斉失効（JPRS の一部は 12-22 / 12-26）、該当サイトは直ちに再発行と入れ替えが必要"
+summary = """
+セコムトラストシステムズ（STS）は 2026-12-12、自社が発行した一部の SSL/TLS サーバー証明書でシリアル番号を生成する処理に不備があったとして、該当する証明書を 2026-12-19（土）に失効させると告知した。
+NII（UPKI 電子証明書発行サービス）によれば、シリアル番号が第三者に予測され得る方法で生成されており、Mozilla が業界基準（CA/Browser Forum Baseline Requirements）に適合しないと判断した。秘密鍵の漏えいや署名の安全性が損なわれたことを意味するものではない。
+STS を発行元 CA とする複数のサービスが対象で、セコムパスポート for Web OV / SR3.0（EV / EV2.0 は対象外）、JPRS サーバー証明書発行サービス（従来版・ACME 対応版）、NII Open Domain CA - G7 / G8（RSA / ECC）のサーバー証明書と、SECOM Passport for PublicID SMIME RSA CA 2023 / 2024 の S/MIME 証明書のうち、2026-11-05 の切り替え前（STS・NII は 19:57 JST、JPRS は 23:00 より前）に発行されたものが失効する。
+失効後は該当する証明書を使う Web サイトやシステムでブラウザー等の証明書エラーが起き、HTTPS 通信ができなくなるおそれがある。NII は 12-16 時点で猶予が認められる見込みは高くないとしている。
+JPRS は 12-18 の追記で、人命・重要インフラへの影響を精査するため一部の証明書の失効を 12-22（影響が確認できたものは 12-26）に延期したが、ACME 対応版の全対象証明書と再発行済みの旧証明書は 12-19 に失効を完了したと告知している。"""
+cves = []
+actions = [
+  "サーバーに設定した証明書の発行者と有効期間の開始日時を確認し（例: openssl s_client -connect <サーバー名>:443 -servername <サーバー名> </dev/null 2>/dev/null | openssl x509 -noout -issuer -startdate）、対象なら直ちに再発行してサーバーに設定する（NII）",
+  "ACME を使っている場合は、新しい鍵ペアで強制更新する。鍵を使い回す設定では再発行できない（certbot 1.20.0 以上は --force-renewal --no-reuse-key、acme.sh は --force --always-force-new-domain-key）（NII）",
+  "JPRS の ACME 対応版で ARI 対応クライアントを使っている場合も、新しい証明書が発行され正しく設定されたことを確認する（JPRS）",
+  "失効対象となった証明書を使うすべての環境（ロードバランサー・メールサーバー・アプライアンスなどを含む）で、新しい証明書への入れ替えと反映、正常動作を確認する（JPRS）",
+  "S/MIME 証明書は新しい証明書を発行して端末・メールソフトに設定し、過去の暗号化メールを読むために旧証明書と秘密鍵は削除せず残す（NII）",
+  "セコムパスポート for Web の利用者は、STS からの個別の案内を確認して必要な手続きを行う（セコムトラストシステムズ）",
+  "（独自提案）証明書の発行者が STS 系の CA（SECOM / JPRS / NII）か不明な場合も、上記の openssl コマンドで発行者を確認し、ほかの販売事業者経由のものは発行元の案内を確認する",
+]
+
+[[affects]]
+name = "セコムパスポート for Web OV / SR3.0（セコムトラストシステムズ）"
+keywords = ["secom", "セコムパスポート"]
+
+[[affects]]
+name = "JPRS サーバー証明書発行サービス（従来版・ACME 対応版）"
+keywords = ["jprs"]
+
+[[affects]]
+name = "UPKI 電子証明書発行サービス（NII Open Domain CA - G7 / G8、S/MIME）"
+keywords = ["upki", "nii open domain ca"]
+
+[[references]]
+url = "https://www.secomtrust.net/topics/2026/901277bb7b46884c55d60beaa938d94934c55b5a/"
+kind = "primary"
+title = "SSL/TLSサーバー証明書の一部におけるシリアル番号生成の不備と失効・切り替えのお願い（セコムトラストシステムズ, 2026-12-12）"
+quote = "対象証明書をご利用のお客様には、失効予定日までに代替証明書への切り替えをお願いいたします。"
+
+[[references]]
+url = "https://certs.nii.ac.jp/news/20261212"
+kind = "primary"
+title = "【重要】証明書の失効と再発行のお願い（シリアル番号生成の不備について）（NII UPKI, 2026-12-12、12-16 追記）"
+quote = "この事象はシリアル番号の生成に限られます。証明書の秘密鍵の漏えいや、署名の安全性が損なわれたことを意味するものではありません。"
+
+[[references]]
+url = "https://jprs.jp/pubcert/info/notice/20261213-certificate-reissue.html"
+kind = "primary"
+title = "【重要】JPRSサーバー証明書発行サービスをご利用中のみなさまへ（JPRS, 2026-12-13 公開、12-19 更新）"
+quote = "2026年11月5日23:00より前に発行されたすべての有効なサーバー証明書が失効の対象となり"
+
+[[references]]
+url = "https://smartscope.blog/en/blog/secom-certificates-revoked-december-19-2026-affected-cas-2026/"
+kind = "secondary"
+title = "SECOM Certificates to Be Revoked by December 19, 2026: Affected CAs and Steps（SmartScope）"
