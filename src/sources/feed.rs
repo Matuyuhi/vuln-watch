@@ -58,7 +58,12 @@ pub fn parse(source: &str, body: &str) -> Result<Vec<Item>> {
             };
             item.summary = truncate(&summary, 800);
             item.url = url;
-            item.published = e.published.or(e.updated).map(|d| d.to_rfc3339());
+            // feed-rs 3.1 returns jiff dates. Keep the RFC 3339 shape with the feed's own
+            // offset ("+00:00", not "Z"), the same text chrono's `to_rfc3339` produced.
+            item.published = e
+                .published
+                .or(e.updated)
+                .map(|d| d.timestamp().display_with_offset(d.offset()).to_string());
             item
         })
         .collect())
@@ -99,7 +104,7 @@ mod tests {
         assert_eq!(a.url, "https://ubuntu.com/security/notices/USN-8954-1");
         assert_eq!(a.cve.as_deref(), Some("CVE-2026-40001"));
         assert!(a.summary.starts_with("It was discovered"));
-        assert!(a.published.is_some());
+        assert_eq!(a.published.as_deref(), Some("2026-10-23T12:00:00+00:00"));
 
         let b = &items[1];
         assert_eq!(b.cve, None);
@@ -130,5 +135,9 @@ mod tests {
         assert_eq!(items[0].title, "v1.2.3");
         assert_eq!(items[0].summary, "Security fix");
         assert_eq!(items[0].url, "https://github.com/o/r/releases/tag/v1.2.3");
+        assert_eq!(
+            items[0].published.as_deref(),
+            Some("2026-10-23T00:00:00+00:00")
+        );
     }
 }
