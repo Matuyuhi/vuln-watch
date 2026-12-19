@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-19
+
 ### Added
 
 - `vuln-watch explain <CVE-ID|GHSA-ID>` shows why a vulnerability was or was not notified: which sources have seen it, the level recorded in `alerted` (also `#kev`; for `Digest`, when it was queued rather than delivered), whether it waits in the outbox, the digest queue or `pending`; the item as cvelistV5 and the GitHub Advisory Database serve it now; and the level and reason the current rules, watch list and `[installed]` give it per enabled source, with the best watch match (or that the source drops it by `ignore_title_prefixes`, or that a ghsa source's `type` / `ecosystem` filter excludes it). Read-only: state.db is opened read-only like `doctor`, nothing is sent or stored, and it is not re-run under systemd. `--offline` shows only the state.
@@ -175,7 +177,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - systemd units (`vuln-watch@.service`, run and digest timers) and `deploy/install.sh`.
 - Release archives for x86_64 and aarch64 Linux with SHA256 checksums and build provenance attestations.
 
-[Unreleased]: https://github.com/Matuyuhi/vuln-watch/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/Matuyuhi/vuln-watch/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Matuyuhi/vuln-watch/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/Matuyuhi/vuln-watch/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Matuyuhi/vuln-watch/compare/v1.1.4...v1.2.0
 [1.1.4]: https://github.com/Matuyuhi/vuln-watch/compare/v1.1.3...v1.1.4
