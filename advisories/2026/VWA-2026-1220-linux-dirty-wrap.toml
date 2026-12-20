@@ -1,0 +1,54 @@
+id = "VWA-2026-1220-linux-dirty-wrap"
+revision = 1
+status = "active"
+published = 2026-12-20
+expires = 2027-01-19
+severity = "high"
+confidence = "confirmed"
+title = "Linux カーネルの kTLS の欠陥（通称 Dirty Wrap、CVE-2026-145930）で一般ユーザーが即座に root 化、PoC 公開・主要ディストリの既定構成で成功、Ubuntu は 12-20 時点で修正カーネル未提供のため tls モジュールの無効化が必要"
+summary = """
+Linux カーネルの TLS モジュール（kTLS、net/tls）に、読み取りしかできないファイルのページキャッシュを一般ユーザーが書き換えられる欠陥（CVE-2026-145930、CVSS 7.8）があり、2026-12-16 に公開された。発見者は su をメモリ上で書き換えて 1 秒未満で root を得る PoC を公開しており、Ubuntu 22.04 / 24.04、Debian 12 / 13、RHEL 8.10 / 9.9 / 10.3、SLES、Fedora、Amazon Linux 2023 の既定構成で成功したとしている。
+影響は v4.20（2018 年）以降のほぼすべてのカーネルで、上流では 6.1.195 / 6.6.165 / 6.12.122 / 6.18.68 / 7.3.9 / 7.4-rc6 で修正済み。Debian は bookworm 6.1.195-1・trixie 6.12.122-1 で修正した。
+一方 Ubuntu の CVE トラッカーでは 12-20 時点で 20.04 / 22.04 / 24.04 / 26.04 / 26.10 の linux がすべて「Vulnerable」（26.04 / 26.10 は作業中）で、修正カーネルはまだ出ていない。発見者によれば Ubuntu 24.04 ではログインだけで tls モジュールが読み込まれ、tls が読み込まれたホストでは既定の Docker コンテナからホストの root への脱出も可能。
+書き換えはメモリ上のみでディスクには残らず、再起動かページキャッシュの破棄で元に戻る。2026-12-17 時点で CISA の評価は「poc」（実際の悪用は未確認）。"""
+cves = ["CVE-2026-145930"]
+actions = [
+  "各ディストリビューションの修正カーネルが出たら速やかに適用して再起動する（Debian は bookworm 6.1.195-1、trixie 6.12.122-1 以降）",
+  "修正カーネルの適用まで、Ubuntu の緩和策に従い tls モジュールを無効化する: sudo modprobe -r bonding tls と echo \"install tls /bin/false\" | sudo tee /etc/modprobe.d/dirtywrap.conf（kTLS を使うドライバやプログラムがあると無効化できない場合がある）",
+  "（独自提案）緩和策の適用前に一般ユーザーやコンテナが動いていたホストでは、su などがメモリ上で書き換えられている可能性を消すため、適用後に再起動する",
+  "（独自提案）lsmod | grep -w tls で tls モジュールが読み込まれていないか確認し、修正カーネル適用後は dirtywrap.conf を外してよいか判断する",
+]
+
+[[affects]]
+name = "Linux kernel（v4.20 以降、kTLS）"
+keywords = ["linux kernel"]
+fixed_versions = ["6.1.195", "6.6.165", "6.12.122", "6.18.68", "7.3.9"]
+
+[[references]]
+url = "https://ubuntu.com/security/CVE-2026-145930"
+kind = "primary"
+title = "CVE-2026-145930 (Ubuntu)（Priority High、12-20 時点で 20.04〜26.10 の linux が Vulnerable、tls モジュール無効化の緩和策）"
+quote = "In certain environments, it may be possible to disable the kernel tls module"
+
+[[references]]
+url = "https://cveawg.mitre.org/api/cve/CVE-2026-145930"
+kind = "primary"
+title = "CVE-2026-145930（CVE レコード、CNA: Linux、2026-12-16 公開、影響は 4.20 以降・CISA ADP の評価は Exploitation: poc）"
+quote = "tls: set the copy cursor before cloning plaintext"
+
+[[references]]
+url = "https://security-tracker.debian.org/tracker/CVE-2026-145930"
+kind = "primary"
+title = "CVE-2026-145930（Debian Security Tracker、bookworm 6.1.195-1 / trixie 6.12.122-1 で修正、DLA-4991-1）"
+quote = "so an unprivileged user can change the cached contents of a file it cannot write"
+
+[[references]]
+url = "https://agus.red/DirtyWrap"
+kind = "secondary"
+title = "Dirty Wrap: any user becomes root through kTLS（発見者 Juan Agustin Niccolini 氏による解説・検証結果、2026-12-16）"
+quote = "An unprivileged user becomes root in less than a second, with perfect reliability."
+
+[[references]]
+url = "https://thehackernews.com/2026/12/new-linux-dirty-wrap-exploit-lets.html"
+kind = "secondary"
+title = "New Linux 'Dirty Wrap' Exploit Lets Unprivileged Users Gain Root Across Major Distributions（The Hacker News, 2026-12-16、12-18 更新）"
