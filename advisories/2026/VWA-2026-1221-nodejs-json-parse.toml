@@ -1,0 +1,48 @@
+id = "VWA-2026-1221-nodejs-json-parse"
+revision = 1
+status = "active"
+published = 2026-12-21
+expires = 2027-01-20
+severity = "high"
+confidence = "confirmed"
+title = "Node.js 26 に同梱の V8 の JSON.parse() に認証不要の RCE（CVE-2026-143945、CVSS 9.8）、try/catch やフレームワークの JSON ボディパーサー経由でも影響、26.15.1 への更新と全プロセスの再起動・コンテナイメージの再ビルドが必要（JPCERT/CC 注意喚起 2026-12-18）"
+summary = """
+Node.js 26 に同梱されている V8 14.6 の JSON パーサーに use-after-free があり、深くネストした不正な JSON を JSON.parse() が拒否するときにメモリが壊れる（CVE-2026-143945、CVSS 9.8）。SyntaxError を try / catch で捕捉しても、フレームワークの JSON ボディパーサーに任せていても影響を受ける。
+認証のない遠隔の攻撃者が JSON を送れるアプリケーションはプロセスを落とされ、Node.js プロジェクトは公式の 26.15.0 バイナリ上の最小限の HTTP アプリに対する任意コード実行のエクスプロイトを再現したとしている（前段に nginx があると成功しなかったが、クラッシュは防げず、別の悪用方法の可能性もある）。
+影響は Node.js 26.15.0 以前の 26 系と 27.0.0-alpha.0.3.0 以前の 27 アルファで、修正版は 26.15.1（2026-12-17）と 27.0.0-alpha.0.4.0。Node.js 24 / 22 は影響を受けない。回避策はなく、更新が唯一の対策。
+JPCERT/CC は 12-18 に注意喚起を出し、影響を受ける可能性のある Node.js のサービスが国内で多数稼働しているとしている。Node.js を組み込んだ製品は各開発元の情報を確認する必要がある。12-18 時点で CISA の評価は実際の悪用なし。"""
+cves = ["CVE-2026-143945"]
+actions = [
+  "node --version で 26.15.1 より前の 26 系を使っていないか確認し、26.15.1 以降（27 アルファは 27.0.0-alpha.0.4.0 以降）へ更新する",
+  "更新後は長時間動くサービスを含むすべての Node.js プロセスを再起動し、古いベースイメージから作ったコンテナも作り直す",
+  "Node.js を組み込んだ製品は、各製品の開発者が提供する最新の情報を確認する",
+  "（独自提案）node:26 系のイメージをバージョン固定している Dockerfile や CI ランナーも洗い出して更新する",
+]
+
+[[affects]]
+name = "Node.js 26（26.15.0 以前）/ 27 アルファ（27.0.0-alpha.0.3.0 以前）"
+keywords = ["node.js", "nodejs"]
+fixed_versions = ["26.15.1", "27.0.0-alpha.0.4.0"]
+
+[[references]]
+url = "https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability"
+kind = "primary"
+title = "Node.js 26.15.1 fixes a critical vulnerability in JSON.parse（The Node.js Project, 2026-12-17、影響範囲・RCE の条件・推奨策）"
+quote = "Restart every Node.js process after upgrading, including long-running services and containers built from older base images."
+
+[[references]]
+url = "https://www.jpcert.or.jp/at/2026/at260041.html"
+kind = "primary"
+title = "Node.js同梱のV8が実装するJSON.parse()におけるメモリ破損の脆弱性（CVE-2026-143945）に関する注意喚起（JPCERT-AT-2026-0041, 2026-12-18）"
+quote = "Node.js 24系および22系においては影響を受けるコードを含まないため本脆弱性の影響を受けないとしています。"
+
+[[references]]
+url = "https://cveawg.mitre.org/api/cve/CVE-2026-143945"
+kind = "primary"
+title = "CVE-2026-143945（CVE レコード、CNA: OpenJS、2026-12-17 公開、CWE-416・CVSS 9.8、CISA ADP の評価は Exploitation: none）"
+quote = "Node.js is vulnerable to remote code execution via memory corruption in JSON.parse() of malformed nested input"
+
+[[references]]
+url = "https://orca.security/resources/blog/critical-node-js-26-json-parse-vulnerability-cve-2026-143945-enables-unauthenticated-remote-code-execution/"
+kind = "secondary"
+title = "Critical Node.js 26 JSON.parse vulnerability (CVE-2026-143945) enables unauthenticated remote code execution（Orca Security）"
