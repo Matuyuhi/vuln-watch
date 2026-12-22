@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- Claude advisories in the default repository are now merged by the scheduled research run once CI has checked their format, reference URLs, quotes and CVE ids. Before, each one waited for a manual merge, and some were never delivered. The rules for urgent and digest are unchanged; advisories with `confidence = "unverified"` are still never urgent.
+
 ## [1.3.1] - 2026-12-22
 
 ### Fixed

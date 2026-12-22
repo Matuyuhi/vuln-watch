@@ -294,8 +294,9 @@ fn advisory_decision(
         (None, Some(d)) => format!("{tag} {}", d.reason),
         (None, None) => format!("{tag} 横断勧告"),
     };
-    // Advisories are few and every one is merged by hand, so they are urgent unless
-    // they are minor or match a watch entry that only goes to the digest.
+    // Advisories are few and each one is merged only after CI has checked its sources,
+    // so they are urgent unless they are minor or match a watch entry that only goes to
+    // the digest.
     let level = if item.severity.as_deref() == Some("low") || m.is_some_and(|m| !m.watch.urgent) {
         Level::Digest
     } else {
