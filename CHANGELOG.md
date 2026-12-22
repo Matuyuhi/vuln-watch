@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-22
+
 ### Fixed
 
 - With `[installed] enabled = true`, one byte that is not UTF-8 in `/var/lib/dpkg/status` (dpkg accepts it, e.g. in the description of a third-party package), or a missing or unreadable file, ended every run before any source was fetched: nothing was sent, not even urgent messages already queued, and no DM said why. The file is now decoded leniently (a package whose name or version is damaged is skipped with a warning in the log). If it cannot be read at all, only the `usn` and `advisory` sources pause and are reported by the "source failing" DM; nothing of theirs is marked seen, so they catch up later. `vuln-watch doctor` says so, and `run --strict` still exits with an error.
@@ -187,7 +189,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - systemd units (`vuln-watch@.service`, run and digest timers) and `deploy/install.sh`.
 - Release archives for x86_64 and aarch64 Linux with SHA256 checksums and build provenance attestations.
 
-[Unreleased]: https://github.com/Matuyuhi/vuln-watch/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/Matuyuhi/vuln-watch/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/Matuyuhi/vuln-watch/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Matuyuhi/vuln-watch/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/Matuyuhi/vuln-watch/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Matuyuhi/vuln-watch/compare/v1.1.4...v1.2.0
