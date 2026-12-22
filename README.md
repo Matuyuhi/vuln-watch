@@ -26,7 +26,7 @@ See "Claude advisories" in the main README for how advisories are matched and no
 
 1. The scheduled run opens a pull request against `advisories` with new or revised files.
 2. `Validate advisories` checks the format of every file and, for the changed ones, that each reference answers, each quote appears on its page and each CVE exists.
-3. A maintainer reviews and merges. vuln-watch only sees merged advisories.
+3. The scheduled run squash-merges the pull request once the checks pass. If they fail or the branch conflicts, it leaves the pull request open for a maintainer. vuln-watch only sees merged advisories.
 
 ## Format
 
