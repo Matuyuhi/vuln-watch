@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 
 use crate::config::{Config, DeliveryMode, SourceConfig};
-use crate::db::{Db, DigestEntry, Queue};
+use crate::db::{awaiting_remedy_id, Db, DigestEntry, Queue};
 use crate::discord::{self, Message, Notifier, Target};
 use crate::http::Http;
 use crate::installed::Installed;
@@ -478,7 +478,7 @@ fn handle_fetched(
     let mut new = 0;
     for item in std::mem::take(&mut fetched.items) {
         // An item held back for lack of a fix is only decided again once it has one.
-        let awaiting_key = format!("{}#awaiting-remedy", item.id);
+        let awaiting_key = awaiting_remedy_id(&item.id);
         let seen =
             db.is_seen(&name, &item.id)? || (!item.remedy && db.is_seen(&name, &awaiting_key)?);
         // An advisory seen without a fix and since updated with one (same id) is decided
@@ -783,6 +783,8 @@ mod tests {
 
     use super::*;
     use crate::discord::{Fail, Recorder};
+
+    mod held_cvelist_records;
 
     const CONFIG: &str = r#"
 [runtime]

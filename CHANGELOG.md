@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- With `[rules] require_remedy = true`, a CVE List record held back for lack of a fix stayed in `pending` forever. It was downloaded again on every run, and once `cvelist_max_records` (300) of them had piled up no new CVE was read from the CVE List any more, without a "source failing" DM. Held-back records now leave `pending`, and rows already stuck are removed on the next run. A held-back CVE is still sent when GHSA or USN brings the fix.
+
 ### Security
 
 - A feed entry listing a very large number of CVE ids no longer stalls the run: removing duplicate ids took time quadratic in their number (a 4 MB feed, 0.6 MB gzipped, took over a minute per run, and a larger one hit the unit's 300 s timeout), so the urgent messages already queued were not sent, no "source failing" DM was sent and later sources were not fetched, on every run. It is now linear. Which ids are found, and their order, is unchanged.
