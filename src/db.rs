@@ -259,6 +259,16 @@ impl Db {
         Ok(())
     }
 
+    /// Delete `key` only while the lease `lease_key` is still `held` (see `try_lease`).
+    pub fn del_kv_if_leased(&self, key: &str, lease_key: &str, held: &str) -> Result<()> {
+        self.conn.execute(
+            "DELETE FROM kv WHERE key = ?1
+             AND EXISTS (SELECT 1 FROM kv WHERE key = ?2 AND value = ?3)",
+            params![key, lease_key, held],
+        )?;
+        Ok(())
+    }
+
     pub fn kv_with_prefix(&self, prefix: &str) -> Result<Vec<(String, String)>> {
         let mut stmt = self.conn.prepare(
             "SELECT key, value FROM kv WHERE substr(key, 1, length(?1)) = ?1 ORDER BY key",

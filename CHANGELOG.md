@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- A run that was killed (out of memory, the unit's timeout, a crash, a reboot) is now noticed by the next run. It first sends the messages the killed run left in the outbox, then a DM "⚠️ 前回の実行が `<source>` の処理中に強制終了しました…". The source is read after all others until a run gets past it, and the messages of the other sources go out before it. The kill also counts as a failure of the source. Before, nothing said that runs were being killed, and one source could keep the ones after it from being read. No change to the unit or the config is needed.
+
 ### Changed
 
 - Claude advisories in the default repository are now merged by the scheduled research run once CI has checked their format, reference URLs, quotes and CVE ids. Before, each one waited for a manual merge, and some were never delivered. The rules for urgent and digest are unchanged; advisories with `confidence = "unverified"` are still never urgent.
