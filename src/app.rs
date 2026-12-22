@@ -10,6 +10,8 @@ use crate::rules::{self, InstalledMatch};
 use crate::sources::{self, Ctx, Fetched};
 use crate::text::{code_block, truncate};
 
+mod killed_run;
+
 pub struct Secrets {
     pub bot_token: Option<String>,
     pub webhook_url: Option<String>,
@@ -129,6 +131,9 @@ pub fn run(
         });
     };
     let result = locked_run(cfg, db, http, notifier, secrets, opts, Some(&mut lock));
+    if let Err(e) = killed_run::finish(db, RUN_LOCK_KEY, &lock) {
+        tracing::warn!("could not record the end of the run: {e:#}");
+    }
     if let Err(e) = db.release_lease(RUN_LOCK_KEY, &lock) {
         tracing::warn!("could not release {RUN_LOCK_KEY}: {e:#}");
     }
@@ -171,6 +176,10 @@ fn locked_run(
         db.set_kv(REMEDY_FOLLOWUP_SINCE, &chrono::Utc::now().to_rfc3339())?;
     }
 
+    if !opts.dry_run {
+        report_killed_run(cfg, db, notifier, &mut summary, &mut lock)?;
+    }
+
     // Read on every run so upgrades done by apt / unattended-upgrades are reflected.
     let (installed, installed_error) = match load_installed(cfg) {
         Ok(installed) => (installed, None),
@@ -184,8 +193,17 @@ fn locked_run(
         already_fixed: cfg.installed.already_fixed,
     });
 
-    for src in cfg.sources.iter().filter(|s| s.enabled) {
+    let (sources, safe) = killed_run::order_sources(db, &cfg.sources)?;
+    for (i, src) in sources.into_iter().enumerate() {
         let name = src.name();
+        if !opts.dry_run {
+            if i == safe {
+                // This source may kill the run again: send what the others brought first.
+                killed_run::enter(db, killed_run::NO_SOURCE)?;
+                send_early(cfg, db, notifier, &mut summary, &mut lock);
+            }
+            killed_run::enter(db, &name)?;
+        }
         let result = match &installed_error {
             // Not fetched, so nothing is marked seen without the installed check; reported
             // through `source_failed` like any other failure.
@@ -215,9 +233,13 @@ fn locked_run(
         }
     }
 
+    if !opts.dry_run {
+        killed_run::enter(db, killed_run::NO_SOURCE)?;
+    }
     flush_outbox(cfg, db, notifier, &mut summary, &mut lock)?;
 
     if !opts.dry_run {
+        killed_run::clear_told(db)?;
         retry_digest(cfg, db, notifier);
     }
 
@@ -268,6 +290,65 @@ fn locked_run(
         }
     }
     Ok(summary)
+}
+
+/// If the previous run was killed: send what it left in the outbox, then tell the owner
+/// where it stopped. A failed send is only logged and tried again by the next run, so that
+/// this run still reads its sources.
+fn report_killed_run(
+    cfg: &Config,
+    db: &Db,
+    notifier: &Notifier,
+    summary: &mut RunSummary,
+    lock: &mut Option<&mut String>,
+) -> Result<()> {
+    let left_over = killed_run::take_left_over(db)?;
+    let untold = killed_run::untold(db)?;
+    if !untold.is_empty() {
+        let before = summary.urgent;
+        if send_early(cfg, db, notifier, summary, lock) {
+            for stage in &untold {
+                notifier.pace();
+                let text = killed_run::message(stage, summary.urgent - before);
+                if let Err(e) = notifier.send(db, &Message::text(text)) {
+                    tracing::warn!("could not report the killed run: {e:#}");
+                    break;
+                }
+                killed_run::mark_told(db, stage)?;
+            }
+        }
+    }
+    // Counts like any other failure, so a source that kills every run is reported again by
+    // the "source failing" message, and so is its recovery.
+    let source = left_over.and_then(|stage| {
+        let mut enabled = cfg.sources.iter().filter(|s| s.enabled);
+        enabled.find(|s| s.name() == stage)
+    });
+    if let Some(src) = source {
+        let err = anyhow::anyhow!("the run was killed while it processed this source");
+        if let Err(e) = source_failed(cfg, db, notifier, &src.name(), &err, false) {
+            tracing::warn!("could not report the failing source: {e:#}");
+        }
+    }
+    Ok(())
+}
+
+/// Send the outbox before the end of the run. What could not be sent stays queued for
+/// `flush_outbox` at the end. Returns whether everything went out.
+fn send_early(
+    cfg: &Config,
+    db: &Db,
+    notifier: &Notifier,
+    summary: &mut RunSummary,
+    lock: &mut Option<&mut String>,
+) -> bool {
+    match flush_outbox(cfg, db, notifier, summary, lock) {
+        Ok(()) => true,
+        Err(e) => {
+            tracing::warn!("sending queued notifications early failed: {e:#}");
+            false
+        }
+    }
 }
 
 /// The packages of `[installed]`; `None` when it is disabled.
@@ -808,6 +889,7 @@ mod tests {
     use crate::discord::{Fail, Recorder};
 
     mod held_cvelist_records;
+    mod killed_run;
     mod oversized_feed;
     mod unreadable_dpkg_status;
 

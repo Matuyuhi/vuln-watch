@@ -27,7 +27,8 @@ Flow of `run` (`src/app.rs`):
 2. First run of a source (`init:<name>` kv missing) is a bootstrap: items are marked seen and nothing is notified.
 3. Each unseen item goes through `rules::evaluate_with` → `Decision { level: Ignore | Digest | Urgent, reason }`.
 4. Urgent items are written to the `outbox` table, digest items to `digest_queue`; then `fetched.commit` is written. `flush_outbox` sends urgent messages afterwards (capped by `max_urgent_per_run`, overflow to digest). This ordering is the delivery guarantee — don't commit cursors before enqueueing.
-5. Per-source failure counters (`fail:<name>`, `failalert:<name>` kv) drive the "source failing / recovered" messages.
+5. The run's current stage (a source name) is kept in kv `run:stage` and removed when the run ends; one found by the next run means the previous one was killed (`src/app/killed_run.rs`).
+6. Per-source failure counters (`fail:<name>`, `failalert:<name>` kv) drive the "source failing / recovered" messages.
 
 De-duplication keys (`src/model.rs`): `dedupe_key` is the CVE id when known, otherwise `source:id`; `alert_key` adds `#kev` so a CVE that later enters KEV is notified again. The `alerted` table stores the highest level already sent per key.
 
