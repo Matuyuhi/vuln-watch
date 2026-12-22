@@ -98,6 +98,15 @@ pub struct KeyRow {
     pub at: String,
 }
 
+/// Suffix of the `seen` id that marks an item held back by `rules.require_remedy`.
+pub const AWAITING_REMEDY_SUFFIX: &str = "#awaiting-remedy";
+
+/// The `seen` id recorded for an item held back for lack of a fix, instead of its own id:
+/// the item is decided again once it comes with one.
+pub fn awaiting_remedy_id(id: &str) -> String {
+    format!("{id}{AWAITING_REMEDY_SUFFIX}")
+}
+
 /// Whether a de-duplication key (`model::Item::dedupe_key` / `alert_key`, or a cvelist
 /// placeholder key `<source>:<cve>`) belongs to `id`: `<id>`, `<source>:<id>`, each with
 /// an optional `#kev` / `#awaiting-remedy` suffix. Case-insensitive.
@@ -106,7 +115,7 @@ pub fn key_is_for(key: &str, id: &str) -> bool {
     let id = id.to_ascii_lowercase();
     let base = key
         .strip_suffix("#kev")
-        .or_else(|| key.strip_suffix("#awaiting-remedy"))
+        .or_else(|| key.strip_suffix(AWAITING_REMEDY_SUFFIX))
         .unwrap_or(&key);
     base == id
         || base
@@ -403,10 +412,10 @@ impl Db {
     pub fn seen_rows(&self, id: &str) -> Result<Vec<SeenRow>> {
         let mut stmt = self.conn.prepare(
             "SELECT source, id, first_seen FROM seen
-             WHERE id = ?1 COLLATE NOCASE OR id = ?1 || '#awaiting-remedy' COLLATE NOCASE
+             WHERE id = ?1 COLLATE NOCASE OR id = ?2 COLLATE NOCASE
              ORDER BY source, id",
         )?;
-        let rows = stmt.query_map(params![id], |r| {
+        let rows = stmt.query_map(params![id, awaiting_remedy_id(id)], |r| {
             Ok(SeenRow {
                 source: r.get(0)?,
                 id: r.get(1)?,
@@ -473,12 +482,15 @@ impl Db {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// Drop pending rows that have already been handled (marked seen).
+    /// Drop pending rows that have already been handled: marked seen, or held back for lack
+    /// of a fix. A held row would otherwise be downloaded again on every run and keep a slot
+    /// of the batch forever; the fix arrives as a new item, not through `pending`.
     pub fn prune_pending_seen(&self, source: &str) -> Result<usize> {
         Ok(self.conn.execute(
             "DELETE FROM pending WHERE source = ?1
-             AND id IN (SELECT id FROM seen WHERE source = ?1)",
-            params![source],
+             AND (id IN (SELECT id FROM seen WHERE source = ?1)
+                  OR id || ?2 IN (SELECT id FROM seen WHERE source = ?1))",
+            params![source, AWAITING_REMEDY_SUFFIX],
         )?)
     }
 }
@@ -497,6 +509,8 @@ fn lease_value(expiry: chrono::DateTime<chrono::Utc>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    mod prune_pending;
 
     #[test]
     fn kv_prefix_and_queue_len() {

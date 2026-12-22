@@ -3,13 +3,13 @@
 use anyhow::{Context, Result};
 
 use super::{Ctx, Fetched};
-use crate::http::Validators;
+use crate::http::{BodyLimit, Validators};
 use crate::model::{find_cves, Item};
 use crate::text::{strip_html, truncate};
 
 pub fn fetch(name: &str, url: &str, ctx: &Ctx) -> Result<Fetched> {
     let validators = Validators::load(ctx.db, url)?;
-    let resp = ctx.http.get(url, &[], Some(&validators))?;
+    let resp = ctx.http.get(url, &[], Some(&validators), BodyLimit::FEED)?;
     let commit = Validators::commit_pairs(url, &resp);
     if resp.not_modified() {
         return Ok(Fetched::empty());

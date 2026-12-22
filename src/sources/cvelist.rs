@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use super::{Ctx, Fetched};
 use crate::db::Queue;
-use crate::http::{StatusError, Validators};
+use crate::http::{BodyLimit, StatusError, Validators};
 use crate::model::Item;
 use crate::text::{collapse_ws, truncate};
 
@@ -146,7 +146,9 @@ fn read_deltas(
 ) -> Result<Option<Vec<Delta>>> {
     let (url, headers) = delta_request(base_override, ctx.github_token.as_deref(), file);
     let validators = Validators::load(ctx.db, &url)?;
-    let resp = ctx.http.get(&url, &headers, Some(&validators))?;
+    let resp = ctx
+        .http
+        .get(&url, &headers, Some(&validators), BodyLimit::CVE_DELTAS)?;
     if resp.not_modified() {
         return Ok(None);
     }
@@ -188,7 +190,7 @@ fn commits_since(ctx: &Ctx, token: &str, since: DateTime<Utc>) -> Result<usize> 
         ("X-GitHub-Api-Version", "2022-11-28".to_string()),
         ("Authorization", format!("Bearer {token}")),
     ];
-    let resp = ctx.http.get(&url, &headers, None)?;
+    let resp = ctx.http.get(&url, &headers, None, BodyLimit::DOCUMENT)?;
     let commits: Vec<Value> = serde_json::from_str(&resp.body).context("parsing commits")?;
     Ok(commits.len())
 }
@@ -270,9 +272,12 @@ pub fn fetch(name: &str, base_override: Option<&str>, ctx: &Ctx) -> Result<Fetch
     let (mut tried, mut failed) = (0, 0);
     for row in ctx.db.pending(name, max)? {
         tried += 1;
-        let result = ctx.http.get(&row.data, &[], None).and_then(|resp| {
-            serde_json::from_str::<Value>(&resp.body).context("parsing CVE record")
-        });
+        let result = ctx
+            .http
+            .get(&row.data, &[], None, BodyLimit::DOCUMENT)
+            .and_then(|resp| {
+                serde_json::from_str::<Value>(&resp.body).context("parsing CVE record")
+            });
         match result {
             Ok(record) => match parse_record(name, &record) {
                 Some(item) => items.push(item),
@@ -488,6 +493,8 @@ pub fn parse_record(source: &str, v: &Value) -> Option<Item> {
 mod tests {
     use super::*;
     use crate::db::Db;
+
+    mod body_limits;
 
     #[test]
     fn parses_delta_and_log() {

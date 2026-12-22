@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use serde::{Deserialize, Serialize};
 
 /// A single vulnerability / advisory / notice, normalized across sources.
@@ -153,9 +155,11 @@ impl Decision {
 }
 
 /// Extract all CVE ids (deduplicated, in order of appearance) from free text.
+/// Linear in the length of `text`: a feed entry can hold hundreds of thousands of ids.
 pub fn find_cves(text: &str) -> Vec<String> {
     let bytes = text.as_bytes();
     let mut out: Vec<String> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
     let mut i = 0;
     while i + 4 <= bytes.len() {
         if bytes[i..].len() >= 4 && bytes[i..i + 4].eq_ignore_ascii_case(b"CVE-") {
@@ -173,7 +177,7 @@ pub fn find_cves(text: &str) -> Vec<String> {
                 }
                 if j - num_start >= 4 {
                     let id = text[start..j].to_ascii_uppercase();
-                    if !out.contains(&id) {
+                    if seen.insert(id.clone()) {
                         out.push(id);
                     }
                     i = j;
@@ -189,6 +193,8 @@ pub fn find_cves(text: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    mod find_cves_scaling;
 
     #[test]
     fn finds_cves() {

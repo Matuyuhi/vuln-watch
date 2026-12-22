@@ -20,12 +20,15 @@ pub struct Installed {
 impl Installed {
     pub fn load(cfg: &InstalledConfig) -> Result<Self> {
         let status_path = Path::new(&cfg.dpkg_status);
-        let text = std::fs::read_to_string(status_path).with_context(|| {
+        let status = std::fs::read(status_path).with_context(|| {
             format!(
                 "reading {} (installed.enabled = true needs a dpkg-based system)",
                 status_path.display()
             )
         })?;
+        // dpkg accepts any bytes in free-text fields such as Description, so one package
+        // with a Latin-1 description must not make the whole file unreadable.
+        let text = String::from_utf8_lossy(&status);
         let release = match &cfg.release {
             Some(r) => Some(r.clone()),
             None => std::fs::read_to_string(&cfg.os_release)
@@ -134,6 +137,8 @@ pub fn split_kernel_release(release: &str) -> Option<(&str, &str, &str)> {
 }
 
 /// Installed packages from /var/lib/dpkg/status: Package -> Version.
+/// Names and versions are ASCII by Debian policy: a paragraph where one of them holds a
+/// replacement character (the file was not UTF-8 there) is skipped with a warning.
 pub fn parse_dpkg_status(text: &str) -> HashMap<String, String> {
     let mut out = HashMap::new();
     for para in text.split("\n\n") {
@@ -151,6 +156,13 @@ pub fn parse_dpkg_status(text: &str) -> HashMap<String, String> {
             }
         }
         if let (Some(n), Some(v), true) = (name, version, installed) {
+            if [n, v]
+                .iter()
+                .any(|s| s.contains(char::REPLACEMENT_CHARACTER))
+            {
+                tracing::warn!("dpkg status: skipping package {n:?} {v:?}: not valid UTF-8");
+                continue;
+            }
             out.insert(n.to_string(), v.to_string());
         }
     }
@@ -247,6 +259,8 @@ fn verrevcmp(a: &str, b: &str) -> Ordering {
 mod tests {
     use super::*;
     use Ordering::*;
+
+    mod non_utf8_status;
 
     #[test]
     fn debian_version_ordering() {

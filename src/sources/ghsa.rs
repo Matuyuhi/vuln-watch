@@ -5,7 +5,7 @@ use chrono::{DateTime, SecondsFormat, Utc};
 use serde::Deserialize;
 
 use super::{severity_to_score, Ctx, Fetched, GithubAuth};
-use crate::http::{next_link, Resp, Validators};
+use crate::http::{next_link, BodyLimit, Resp, Validators};
 use crate::model::Item;
 use crate::text::{collapse_ws, truncate};
 
@@ -204,7 +204,12 @@ pub fn fetch(name: &str, url: Option<&str>, ctx: &Ctx) -> Result<Fetched> {
     };
     walk.run(|url, first| {
         let headers = auth.headers(url, &headers);
-        ctx.http.get(url, &headers, first.then_some(&validators))
+        ctx.http.get(
+            url,
+            &headers,
+            first.then_some(&validators),
+            BodyLimit::DOCUMENT,
+        )
     })
 }
 

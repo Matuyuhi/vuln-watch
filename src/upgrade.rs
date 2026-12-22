@@ -14,7 +14,7 @@ use semver::Version;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
-use crate::http::Http;
+use crate::http::{BodyLimit, Http};
 
 const REPO: &str = "Matuyuhi/vuln-watch";
 
@@ -95,7 +95,7 @@ fn fetch_releases(http: &Http, github_token: Option<&str>) -> Result<Vec<Release
         headers.push(("Authorization", format!("Bearer {t}")));
     }
     let url = format!("https://api.github.com/repos/{REPO}/releases?per_page=30");
-    let resp = http.get(&url, &headers, None)?;
+    let resp = http.get(&url, &headers, None, BodyLimit::DOCUMENT)?;
     serde_json::from_str(&resp.body).context("parsing the GitHub releases list")
 }
 

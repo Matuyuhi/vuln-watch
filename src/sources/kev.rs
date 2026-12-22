@@ -4,7 +4,7 @@ use anyhow::{Context, Result};
 use serde::Deserialize;
 
 use super::{Ctx, Fetched};
-use crate::http::Validators;
+use crate::http::{BodyLimit, Validators};
 use crate::model::Item;
 
 pub const DEFAULT_URL: &str =
@@ -41,7 +41,9 @@ struct Entry {
 pub fn fetch(name: &str, url: Option<&str>, ctx: &Ctx) -> Result<Fetched> {
     let url = url.unwrap_or(DEFAULT_URL);
     let validators = Validators::load(ctx.db, url)?;
-    let resp = ctx.http.get(url, &[], Some(&validators))?;
+    let resp = ctx
+        .http
+        .get(url, &[], Some(&validators), BodyLimit::DOCUMENT)?;
     let commit = Validators::commit_pairs(url, &resp);
     if resp.not_modified() {
         return Ok(Fetched::empty());

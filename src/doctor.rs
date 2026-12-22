@@ -643,7 +643,10 @@ fn check_installed(r: &mut Report, cfg: &Config) {
         Err(e) => r.fail(
             "installed",
             format!("{e:#}"),
-            Some("set installed.enabled = false on machines without dpkg"),
+            Some(
+                "usn and advisory sources are paused until this is fixed; \
+                 set installed.enabled = false on machines without dpkg",
+            ),
         ),
     }
 }

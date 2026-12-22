@@ -237,6 +237,14 @@ impl SourceKind {
             SourceKind::Advisory => "advisory",
         }
     }
+
+    /// Whether decisions on items of this kind use the packages of `[installed]`.
+    pub fn uses_installed(self) -> bool {
+        match self {
+            SourceKind::Usn | SourceKind::Advisory => true,
+            SourceKind::Kev | SourceKind::Ghsa | SourceKind::Cvelist | SourceKind::Feed => false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, Deserialize, PartialEq, Eq)]
