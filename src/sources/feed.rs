@@ -7,6 +7,11 @@ use crate::http::{BodyLimit, Validators};
 use crate::model::{find_cves, Item};
 use crate::text::{strip_html, truncate};
 
+pub mod parser_child;
+mod parser_process;
+
+use parser_process::ParserProcess;
+
 pub fn fetch(name: &str, url: &str, ctx: &Ctx) -> Result<Fetched> {
     let validators = Validators::load(ctx.db, url)?;
     let resp = ctx.http.get(url, &[], Some(&validators), BodyLimit::FEED)?;
@@ -14,7 +19,7 @@ pub fn fetch(name: &str, url: &str, ctx: &Ctx) -> Result<Fetched> {
     if resp.not_modified() {
         return Ok(Fetched::empty());
     }
-    let items = parse(name, &resp.body)?;
+    let items = parse_apart(name, &resp.body)?;
     Ok(Fetched {
         items,
         commit,
@@ -22,7 +27,17 @@ pub fn fetch(name: &str, url: &str, ctx: &Ctx) -> Result<Fetched> {
     })
 }
 
-pub fn parse(source: &str, body: &str) -> Result<Vec<Item>> {
+/// Parse in the feed parser process.
+fn parse_apart(source: &str, body: &str) -> Result<Vec<Item>> {
+    // The unit test binary has no `parse-feed` command; tests/feed_parser.rs covers this.
+    if cfg!(test) {
+        return parse(source, body);
+    }
+    ParserProcess::for_source(source)?.parse(body)
+}
+
+/// Runs in the feed parser process (`parser_child`).
+fn parse(source: &str, body: &str) -> Result<Vec<Item>> {
     let feed = feed_rs::parser::parse(body.as_bytes())
         .with_context(|| format!("parsing feed for {source}"))?;
     Ok(feed

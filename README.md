@@ -124,6 +124,7 @@ Some problems never get a CVE but still mean "update this now" for many products
 - USN is paged back to the last seen notice.
 - Plain RSS feeds only expose their latest entries; long downtime can drop items from those feeds. Set `HEARTBEAT_URL` to be alerted when runs stop.
 - A response larger than its limit (4 MB for a feed, 8 MB for the KEV catalog, an API page, a CVE record or an advisory file, 64 MB for `deltaLog.json`) counts as a failure of that source or record, so one oversized feed does not use up the memory of the whole run.
+- Feeds are parsed in a separate process that may use at most 128 MB of memory and 30 seconds, and that does not get the credentials. A feed that needs more counts as a failure of that source, and the run goes on.
 - A source that fails is reported after `alert_after_failures` failures in a row. A source whose fetches succeed but return nothing new for `stale_after_hours` (per `[[source]]`; default `cvelist` 12, `ghsa` 72, `usn` 168, `kev` 720, `feed` / `advisory` 0 = off) is reported once with "新しい項目がありません", and again with "新しい項目が届きました" when new items arrive. This catches a source that breaks silently, such as an API field rename or a feed that moved. The USN `notices` field and the cvelist delta `new` field are required, so a format change there fails loudly instead of reading as empty.
 
 ## Setup
