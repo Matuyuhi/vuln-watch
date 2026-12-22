@@ -1,0 +1,50 @@
+id = "VWA-2026-1222-pymilvus-pypi-compromise"
+revision = 1
+status = "active"
+published = 2026-12-22
+expires = 2027-01-21
+severity = "medium"
+confidence = "unverified"
+title = "Milvus の公式 Python SDK pymilvus 3.0.6（PyPI）と 3.1.0rc122（TestPyPI）が改ざんされ、import 時に認証情報を集める窃取コードを配布（2026-12-22、約 30 分で削除）"
+summary = """
+2026-12-22、ベクトルデータベース Milvus の公式 Python クライアント pymilvus の 3.0.6 が PyPI で、3.1.0rc122 が TestPyPI で公開され、どちらにも pymilvus/__init__.py の先頭に 163 行の認証情報窃取コードが加えられていた。
+攻撃者はプロジェクトの CI 用 GitHub アカウント sre-ci-robot を使って master に直接 push し、GitHub リリース v3.0.6 を作成した。リリースを契機にプロジェクト自身の公開ワークフローが Trusted Publishing で PyPI にアップロードしたため、PyPI のトークンは必要なかったと報告されている。
+コードは import 時にバックグラウンドで動き、環境変数（/proc/1/environ を含む）、~/.aws・~/.azure・~/.kube・~/.git-credentials、~/.claude・~/.codex などの AI ツールの認証情報、シェルの履歴を集めて外部サーバーに送るよう書かれている。複数の解析によれば、収集処理のバグで送信前に例外になり、公開された形では何も送信されない。
+PyPI は 07:24 UTC ごろから約 32 分間 3.0.6 を配布しており、その間に `pip install pymilvus` などで固定せずにインストールした環境が対象になる。3.0.6 は PyPI から削除され、最新版は 3.0.5 に戻っている。メンテナーは sre-ci-robot の認証情報をローテーションし、PyPI への公開に明示的な承認を必須にしたと報じられている。ミラーやキャッシュには 3.0.6 が残っている可能性がある。"""
+cves = []
+actions = [
+  "ロックファイル・コンテナイメージ・CI のキャッシュ・社内ミラーで pymilvus 3.0.6 / 3.1.0rc122 を探して削除し、pymilvus==3.0.5 に固定する",
+  "3.0.6 / 3.1.0rc122 が入ったイメージや仮想環境を作り直す",
+  "ネットワークログで 131.162.125.176 への通信がないか確認し、通信があればそのホストから到達できた認証情報をすべてローテーションする",
+  "送信されないとの解析結果があっても、3.0.6 を import したホストの認証情報は予防的にローテーションする",
+  "（独自提案）依存パッケージはハッシュ付きの完全一致で固定し、公開直後の版を取り込まない待機期間を設ける",
+]
+
+[[affects]]
+name = "pymilvus (Milvus Python SDK)"
+keywords = ["pymilvus"]
+packages = ["pypi:pymilvus"]
+
+[[references]]
+url = "https://www.stepsecurity.io/blog/pymilvus-compromised-pypi-3-0-6-credential-stealer"
+kind = "secondary"
+title = "pymilvus Compromised on PyPI: Version 3.0.6 Ships a Credential Stealer Through the Project's Own Release Pipeline（StepSecurity, 2026-12-22、メンテナーの対応を含む時系列）"
+quote = "09:11 A maintainer says the sre-ci-robot credentials were rotated and PyPI publishing now requires explicit approval."
+
+[[references]]
+url = "https://safedep.io/blog/pymilvus-pypi-compromise"
+kind = "secondary"
+title = "pymilvus 3.0.6 Compromised on PyPI: 3.3M Monthly Downloads（SafeDep, 2026-12-22）"
+quote = "PyPI listed 3.0.6 for about 32 minutes from 07:24 to 07:56 UTC."
+
+[[references]]
+url = "https://www.ox.security/blog/pymilvus-hijacked-official-milvus-python-sdk-ships-a-credential-stealer-via-github-pypi-3-3m-monthly-downloads-affected/"
+kind = "secondary"
+title = "pymilvus 3.0.6 Hijacked: Credential Stealer（OX Security、推奨対策と送信先 IP）"
+quote = "Block 131[.]162[.]125[.]176 and search network logs for connections to it."
+
+[[references]]
+url = "https://forethreat.com/news/pymilvus-3-0-6-pypi-compromise-dec-2026/"
+kind = "secondary"
+title = "Compromised pymilvus 3.0.6 package briefly pushed to PyPI via project CI bot account（ForeThreat, 2026-12-22、GitHub issue #4037 の内容を引用）"
+quote = "Issue 4037 reported that the TUNA and Tencent Cloud PyPI mirrors had already listed 3.0.6 and might not purge it immediately."
