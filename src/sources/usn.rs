@@ -10,7 +10,7 @@ use anyhow::{Context, Result};
 use serde::Deserialize;
 
 use super::{Ctx, Fetched};
-use crate::http::Validators;
+use crate::http::{BodyLimit, Validators};
 use crate::model::Item;
 use crate::text::{collapse_ws, truncate};
 
@@ -67,7 +67,9 @@ pub fn fetch(name: &str, url: Option<&str>, release: Option<&str>, ctx: &Ctx) ->
     let base = url.unwrap_or(DEFAULT_URL);
     let first = page_url(base, 0, release);
     let validators = Validators::load(ctx.db, &first)?;
-    let resp = ctx.http.get(&first, &[], Some(&validators))?;
+    let resp = ctx
+        .http
+        .get(&first, &[], Some(&validators), BodyLimit::DOCUMENT)?;
     if resp.not_modified() {
         return Ok(Fetched::empty());
     }
@@ -97,7 +99,12 @@ pub fn fetch(name: &str, url: Option<&str>, release: Option<&str>, ctx: &Ctx) ->
         }
         body = ctx
             .http
-            .get(&page_url(base, page * PAGE_SIZE, release), &[], None)?
+            .get(
+                &page_url(base, page * PAGE_SIZE, release),
+                &[],
+                None,
+                BodyLimit::DOCUMENT,
+            )?
             .body;
     }
     if page > 0 {

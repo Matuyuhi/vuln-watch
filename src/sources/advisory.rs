@@ -7,7 +7,7 @@ use chrono::NaiveDate;
 use serde::Deserialize;
 
 use super::{Ctx, Fetched, GithubAuth};
-use crate::http::Validators;
+use crate::http::{BodyLimit, Validators};
 use crate::model::{Confidence, Item};
 use crate::text::{collapse_ws, truncate};
 
@@ -167,7 +167,9 @@ pub fn fetch(name: &str, url: Option<&str>, branch: Option<&str>, ctx: &Ctx) -> 
     // Validators are per source: the processed blob SHAs are, too.
     let validators_key = format!("{tree_url}#{name}");
     let validators = Validators::load(ctx.db, &validators_key)?;
-    let resp = ctx.http.get(&tree_url, &headers, Some(&validators))?;
+    let resp = ctx
+        .http
+        .get(&tree_url, &headers, Some(&validators), BodyLimit::DOCUMENT)?;
     if resp.not_modified() {
         return Ok(Fetched::empty());
     }
@@ -205,9 +207,12 @@ pub fn fetch(name: &str, url: Option<&str>, branch: Option<&str>, ctx: &Ctx) -> 
     let mut items = Vec::new();
     for e in changed {
         let blob_url = format!("{api}/git/blobs/{}", e.sha);
-        let blob = ctx
-            .http
-            .get(&blob_url, &auth.headers(&blob_url, &raw_base), None)?;
+        let blob = ctx.http.get(
+            &blob_url,
+            &auth.headers(&blob_url, &raw_base),
+            None,
+            BodyLimit::DOCUMENT,
+        )?;
         let html_url = format!("{web}/blob/{branch}/{}", e.path);
         // A broken file is reported once, not retried: fixing it changes its SHA.
         match parse(

@@ -13,7 +13,7 @@ use serde_json::Value;
 use crate::app::Secrets;
 use crate::config::{Config, SourceConfig, SourceKind};
 use crate::db::{Db, KeyRow, PendingRow, Queue, SeenRow};
-use crate::http::{Http, StatusError};
+use crate::http::{BodyLimit, Http, StatusError};
 use crate::installed::Installed;
 use crate::model::Item;
 use crate::rules::{self, InstalledMatch, SourcePolicy};
@@ -348,7 +348,7 @@ fn github_get(http: &Http, token: Option<&str>, url: &str) -> Result<String> {
         .map(|(k, v)| (*k, v.to_string()))
         .collect();
     let headers = GithubAuth::new("explain", token).headers(url, &base);
-    Ok(http.get(url, &headers, None)?.body)
+    Ok(http.get(url, &headers, None, BodyLimit::DOCUMENT)?.body)
 }
 
 /// Fetch the item(s) for `id`. Lines describing failures go to `out`; nothing fails the
@@ -419,7 +419,7 @@ fn fetch_live(
                     None => format!("CVE record {url}"),
                 };
                 let record = http
-                    .get(&url, &[], None)
+                    .get(&url, &[], None, BodyLimit::DOCUMENT)
                     .and_then(|r| Ok(serde_json::from_str::<Value>(&r.body)?));
                 match record {
                     Ok(v) => {

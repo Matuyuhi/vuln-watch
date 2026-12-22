@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Security
 
+- The largest accepted response body now depends on what is fetched: 4 MB for `feed` sources, 8 MB for the KEV catalog, API pages, CVE records and advisory files, and 64 MB (as before) only for the CVE List `delta.json` / `deltaLog.json`. With 64 MB for everything, a feed of about 13 MB (under 1 MB gzipped) needed more memory than the unit's `MemoryMax=256M`, so every run was killed before it sent the queued urgent messages or a "source failing" DM. A body over the limit now fails only its own source or record, which is reported as usual, and the rest of the run goes on.
 - A feed entry listing a very large number of CVE ids no longer stalls the run: removing duplicate ids took time quadratic in their number (a 4 MB feed, 0.6 MB gzipped, took over a minute per run, and a larger one hit the unit's 300 s timeout), so the urgent messages already queued were not sent, no "source failing" DM was sent and later sources were not fetched, on every run. It is now linear. Which ids are found, and their order, is unchanged.
 
 ## [1.3.0] - 2026-12-19

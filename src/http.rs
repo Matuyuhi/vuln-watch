@@ -6,14 +6,15 @@ use reqwest::header::{HeaderName, ETAG, IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_M
 
 use crate::db::Db;
 
+mod body_limit;
+
+pub use body_limit::BodyLimit;
+
 pub const USER_AGENT: &str = concat!(
     "vuln-watch/",
     env!("CARGO_PKG_VERSION"),
     " (+https://github.com/Matuyuhi/vuln-watch)"
 );
-
-/// Upper bound for a response body; a hostile or broken feed must not exhaust memory.
-const MAX_BODY_BYTES: u64 = 64 * 1024 * 1024;
 
 pub struct Http {
     client: Client,
@@ -142,12 +143,13 @@ impl Http {
     }
 
     /// GET with optional extra headers and conditional validators.
-    /// Returns an error for anything except 2xx and 304.
+    /// Returns an error for anything except 2xx and 304, and for a body over `limit`.
     pub fn get(
         &self,
         url: &str,
         headers: &[(&str, String)],
         validators: Option<&Validators>,
+        limit: BodyLimit,
     ) -> Result<Resp> {
         let mut req: RequestBuilder = self.client.get(url);
         for (k, v) in headers {
@@ -184,7 +186,7 @@ impl Http {
                 rate_remaining,
             });
         }
-        let body = read_capped(resp).with_context(|| format!("reading body of {url}"))?;
+        let body = read_capped(resp, limit).with_context(|| format!("reading body of {url}"))?;
         if !(200..300).contains(&status) {
             return Err(StatusError {
                 url: url.to_string(),
@@ -204,12 +206,13 @@ impl Http {
     }
 }
 
-/// Read a body as text, failing instead of buffering more than `MAX_BODY_BYTES`.
-fn read_capped(resp: reqwest::blocking::Response) -> Result<String> {
-    if resp.content_length().is_some_and(|n| n > MAX_BODY_BYTES) {
-        bail!("response body larger than {MAX_BODY_BYTES} bytes");
+/// Read a body as text, failing instead of buffering more than `limit`.
+fn read_capped(resp: reqwest::blocking::Response, limit: BodyLimit) -> Result<String> {
+    let limit = limit.bytes();
+    if resp.content_length().is_some_and(|n| n > limit) {
+        bail!("response body larger than {limit} bytes");
     }
-    read_text_capped(resp, MAX_BODY_BYTES)
+    read_text_capped(resp, limit)
 }
 
 /// Bounded read applied to the decoded stream, so it also covers chunked and gzip responses.
@@ -313,6 +316,8 @@ pub mod test_server {
 mod tests {
     use super::*;
 
+    mod body_limits;
+
     #[test]
     fn get_still_follows_redirects() {
         let srv = test_server::start(|path| match path {
@@ -320,7 +325,9 @@ mod tests {
             _ => (301, vec![("Location", "/new".into())], String::new()),
         });
         let http = Http::new(5).unwrap();
-        let resp = http.get(&format!("{}/old", srv.base), &[], None).unwrap();
+        let resp = http
+            .get(&format!("{}/old", srv.base), &[], None, BodyLimit::DOCUMENT)
+            .unwrap();
         assert_eq!(resp.status, 200);
         assert_eq!(resp.body, "moved here");
         assert_eq!(srv.requests(), ["GET /old", "GET /new"]);

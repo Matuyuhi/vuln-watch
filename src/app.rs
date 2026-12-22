@@ -808,6 +808,7 @@ mod tests {
     use crate::discord::{Fail, Recorder};
 
     mod held_cvelist_records;
+    mod oversized_feed;
     mod unreadable_dpkg_status;
 
     const CONFIG: &str = r#"
