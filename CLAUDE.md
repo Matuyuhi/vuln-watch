@@ -20,8 +20,9 @@
 3. 既存の勧告と同じ話題なら新規作成せず、重要な変化（重大度・対象・対策）があるときだけ既存ファイルの `revision` を上げて `updated` を更新する。終息したら `status = "resolved"`、誤りだったら `status = "withdrawn"`。
 4. 新規は 1 回 3 件まで。該当がなければ何も変更せず終わる（それが普通）。
 5. `python3 scripts/validate.py --online <変更したファイル>` を実行し、エラーがなくなるまで直す。
-6. `advisories` ブランチから `advisory/<日付>` ブランチを切って push し、`advisories` ブランチ宛てに PR を作る。PR 本文には各勧告の要点と、確度の根拠を 1 行ずつ書く。自分でマージしない。
+6. `advisories` ブランチから `advisory/<日付>` ブランチを切って push し、`advisories` ブランチ宛てに PR を作る。PR 本文には各勧告の要点と、確度の根拠を 1 行ずつ書く。
 7. PR を作ったら `wont-ai-check` ラベルを付ける（既にリポジトリにある。GitHub の MCP ツールなら issue_write の update で labels に指定）。
+8. PR の CI（`Validate advisories`）が通ったら、squash でマージする。下書きで作った PR は、先に下書きを外す（下書きのまま残すと vuln-watch に届かない）。CI が直しても通らないときや base と競合するときはマージせず、PR を残して理由を報告する。
 
 ## 形式
 
