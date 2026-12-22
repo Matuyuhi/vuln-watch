@@ -29,7 +29,7 @@ name = "チェーンに ECDSA P-256 鍵の CA を含む TLS 証明書を使う W
 url = "https://blog.google/security/keeping-https-connections-safe-in-chrome/"
 kind = "primary"
 title = "Keeping HTTPS Connections Safe in Chrome（Chrome Security Team, 2026-12-03）"
-quote = "As of March 15, 2027, Chrome intends to stop trusting Certification Authority (CA) keys using ECDSA P-256 (secp256r1)."
+quote = "As of March 15, 2027, Chrome intends to stop trusting Certification Authority (CA) keys using ECDSA P-256 (secp256r1)"
 
 [[references]]
 url = "https://blog.google/security/keeping-https-connections-safe-in-chrome/"
