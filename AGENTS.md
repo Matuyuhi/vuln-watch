@@ -48,3 +48,14 @@ Other modules:
 - Releases are cut only via the Release workflow (Actions → Release → Run workflow); it bumps the version (`scripts/bump-version.sh`), dates the changelog and tags. Don't bump `Cargo.toml` versions by hand.
 - Always add entries under `## [Unreleased]`, also between a pre-release and the final release; never edit a released section. The final release folds its pre-release sections (`X.Y.Z-rc.*`) into `## [X.Y.Z]` by category (`scripts/changelog-release.py`, tested with `--self-test` in CI).
 - The weekly smoke workflow parses `[source]`-prefixed lines from `run --dry-run` stdout; keep that output format stable.
+
+## Working with coding agents
+
+- Write reports to the owner in Japanese. A pull request has a Japanese title (after the `fix:` or `docs:` prefix) and a short description in plain English.
+- Run the tests for what you changed once, and the full checks above once before the push. Leave to CI what cannot run locally. Do not rerun what passed unless the code changed since.
+- Do not benchmark or compare old and new unless asked. For a speed or size change, set one target number first, then measure once before and once after.
+- When a number can judge an improvement (speed, size, memory), do not ask which ones to make: make them all, one draft pull request per topic. Ask first about design and behavior.
+- Do what was asked. List other things you notice at the end, with the work you suggest next, and leave them alone.
+- Check what another bot reports (a review, a subagent) against the code before acting on it. When it is wrong, answer with the evidence instead of following it.
+- Outside tests, give a number that has a meaning a name.
+- Check a bug that is hard to reproduce, or a change to the delivery order, secrets or a release, as much as it needs.
