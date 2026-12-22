@@ -1,0 +1,61 @@
+id = "VWA-2026-1207-linux-netfilter-ipv6-frag"
+revision = 1
+status = "active"
+published = 2026-12-07
+updated = 2026-12-23
+expires = 2027-01-22
+severity = "high"
+confidence = "confirmed"
+title = "Linux カーネルの netfilter conntrack の欠陥（CVE-2026-139281、CVSS 9.1）で、細工した IPv6 パケットがホストのファイアウォールを素通り、Ubuntu は優先度を Critical に上げたが 12-20 時点で全リリース修正準備中、Debian と RHEL は修正カーネルあり"
+summary = """
+Linux カーネルの netfilter のコネクション追跡（nf_conntrack）が IPv6 の断片を再構成するとき、ヘッダの位置を 8 ビットに切り詰めてしまう欠陥がある（CVE-2026-139281）。長い拡張ヘッダ列を持つ断片化パケットを送ると、conntrack が記録する宛先ポートと実際に届くポートがずれ、iptables / nftables のステートフルなルールで閉じたつもりの IPv6 のポートに、認証なしで外部から通信が届きうる。コード実行やメモリ破壊の欠陥ではない。
+影響は 2.6.15（2006 年）以降のほぼすべてのカーネル。Ubuntu は優先度を Medium から Critical に上げたが、12-20 更新の CVE ページでは 16.04〜26.10 の linux がすべて Vulnerable（修正準備中）のまま。Debian は bookworm 6.1.194-1（DLA-4974-1）・trixie 6.12.121-1（DSA-6688-1）で、Red Hat は 12-03 以降の RHSA で修正した。
+IPv6 の断片が届き、待ち受けているサービスをホストのファイアウォールだけで隠しているサーバーが対象になる。12-05 時点で公開の PoC も悪用の報告もなく、CISA KEV にも未掲載。"""
+cves = ["CVE-2026-139281"]
+actions = [
+  "各ディストリビューションの修正カーネルを適用して再起動する（Debian は bookworm 6.1.194-1・trixie 6.12.121-1 以降、RHEL は 12-03 以降の RHSA、上流は 5.10.275 / 5.15.226 / 6.1.193 / 6.6.163 / 6.12.119 / 6.18.65 / 7.3.6 以降）。Ubuntu は修正版が出しだい適用する",
+  "修正カーネルを入れられない間、IPv6 を使わないシステムでは IPv6 を無効化する（Red Hat の緩和策。IPv6 の通信はすべて止まる）",
+  "（独自提案）ホストの nftables / iptables だけで守っている IPv6 のサービスを洗い出し、localhost への bind、サービス側の認証、上流のファイアウォールで二重に守る",
+  "（独自提案）断片化した IPv6 パケットを受ける必要がなければ、ホストの手前（ルーターやクラウドのファイアウォール）で落とす",
+  "（独自提案）上流のカーネルを使う場合は、VWA-2026-1220-linux-dirty-wrap も直る 6.1.195 / 6.6.165 / 6.12.122 / 6.18.68 / 7.3.9 以降を選ぶ",
+]
+
+[[affects]]
+name = "Linux kernel（2.6.15 以降、netfilter conntrack の IPv6）"
+keywords = ["linux kernel", "netfilter", "nftables", "iptables"]
+fixed_versions = ["5.10.275", "5.15.226", "6.1.193", "6.6.163", "6.12.119", "6.18.65", "7.3.6"]
+
+[[references]]
+url = "https://ubuntu.com/security/CVE-2026-139281"
+kind = "primary"
+title = "CVE-2026-139281（Ubuntu、優先度 Critical、2026-12-20 更新、16.04〜26.10 の linux は Vulnerable・修正準備中）"
+quote = "An unauthenticated remote attacker can bypass firewall rules"
+
+[[references]]
+url = "https://cveawg.mitre.org/api/cve/CVE-2026-139281"
+kind = "primary"
+title = "CVE-2026-139281（CVE レコード、CNA: Linux、2026-11-30 公開、CVSS 3.1 9.1、上流の修正版）"
+quote = "netfilter: nf_conntrack: avoid truncating IPv6 nexthdr offset"
+
+[[references]]
+url = "https://security-tracker.debian.org/tracker/CVE-2026-139281"
+kind = "primary"
+title = "CVE-2026-139281（Debian Security Tracker、bookworm は DLA-4974-1 の 6.1.194-1、trixie は DSA-6688-1 の 6.12.121-1 で修正）"
+quote = "trixie 6.12.121-1 DSA-6688-1"
+
+[[references]]
+url = "https://access.redhat.com/hydra/rest/securitydata/cve/CVE-2026-139281.json"
+kind = "primary"
+title = "CVE-2026-139281（Red Hat Security Data API、Critical、緩和策と 2026-12-03 以降の RHSA の一覧）"
+quote = "The remote attack vector can be mitigated by disabling IPv6."
+
+[[references]]
+url = "https://kernelscan.io/blog/ipv6-conntrack-bypass-cve-2026-139281-am-i-vulnerable"
+kind = "secondary"
+title = "Linux Kernel IPv6 firewall bypass (CVE-2026-139281): am I vulnerable?（KernelScan, 2026-12-05、影響する条件と確認方法、公開の PoC と悪用の有無）"
+
+[[references]]
+url = "https://thehackernews.com/2026/12/critical-21-year-old-linux-kernel-flaw.html"
+kind = "secondary"
+title = "Critical 21-Year-Old Linux Kernel Flaw Lets Attackers Bypass Firewalls with Crafted IPv6 Packets（The Hacker News, 2026-12-03）"
+quote = "No attacks using the flaw have been confirmed in public sources as of publication."
