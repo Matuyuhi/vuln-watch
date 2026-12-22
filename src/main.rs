@@ -7,6 +7,7 @@ mod doctor;
 mod explain;
 mod http;
 mod installed;
+mod memory_limit;
 mod model;
 mod rules;
 mod sources;
@@ -25,6 +26,9 @@ use crate::config::Config;
 use crate::db::Db;
 use crate::discord::Notifier;
 use crate::http::Http;
+
+#[global_allocator]
+static ALLOCATOR: memory_limit::LimitedAllocator = memory_limit::LimitedAllocator::new();
 
 const DEFAULT_STATE_DIR: &str = "./state";
 /// Present on hosts installed with deploy/install.sh; loaded only by the systemd unit,
@@ -113,6 +117,14 @@ enum Command {
         #[command(subcommand)]
         command: Box<watch::WatchCommand>,
     },
+    /// Parse a feed from stdin and print its items as JSON (started by `run`)
+    #[command(hide = true)]
+    ParseFeed {
+        #[arg(long)]
+        source: String,
+        #[arg(long)]
+        max_memory_bytes: usize,
+    },
 }
 
 fn init_logging() {
@@ -169,13 +181,29 @@ impl Command {
             Command::Doctor { .. }
             | Command::Upgrade { .. }
             | Command::Watch { .. }
-            | Command::Explain { .. } => return None,
+            | Command::Explain { .. }
+            | Command::ParseFeed { .. } => return None,
         })
     }
 }
 
 fn real_main() -> Result<ExitCode> {
     let cli = Cli::parse();
+    if let Command::ParseFeed {
+        source,
+        max_memory_bytes,
+    } = &cli.command
+    {
+        ALLOCATOR.set_limit(*max_memory_bytes);
+        return Ok(match sources::feed::parser_child::run(source) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                // Plain text: `run` puts it into its own message.
+                eprintln!("{e:#}");
+                ExitCode::FAILURE
+            }
+        });
+    }
     // Needs no config, so it also works when the config is broken.
     if let Command::Upgrade {
         check,
@@ -358,7 +386,8 @@ fn real_main() -> Result<ExitCode> {
         Command::Upgrade { .. }
         | Command::Doctor { .. }
         | Command::Watch { .. }
-        | Command::Explain { .. } => unreachable!("handled above"),
+        | Command::Explain { .. }
+        | Command::ParseFeed { .. } => unreachable!("handled above"),
     }
     Ok(ExitCode::SUCCESS)
 }

@@ -13,6 +13,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - Claude advisories in the default repository are now merged by the scheduled research run once CI has checked their format, reference URLs, quotes and CVE ids. Before, each one waited for a manual merge, and some were never delivered. The rules for urgent and digest are unchanged; advisories with `confidence = "unverified"` are still never urgent.
 
+### Security
+
+- Feeds are now parsed in a separate process with its own limits: 128 MB of memory and 30 seconds. It gets no environment variables, so none of the credentials. A feed that exceeds a limit fails like any other broken feed (with the usual "source failing" DM), and the run goes on with the other sources. Ordinary feeds need far less: 4 MB of posts take about 22 MB. No change to the unit or the config is needed.
+
 ## [1.3.1] - 2026-12-22
 
 ### Fixed
