@@ -90,6 +90,8 @@ Two `[rules]` switches turn vuln-watch into "tell me when there is a problem and
 
 With `[installed] enabled = true`, USN entries are compared with `/var/lib/dpkg/status` using dpkg version ordering. The file is re-read on every run, so a package counts as patched as soon as `apt upgrade` has run. The release codename is read from `/etc/os-release`. A USN for a package that is not installed is ignored, even if it matches the watch list.
 
+If the file cannot be read, only the `usn` and `advisory` sources pause, because only they use it; the other sources and the sending of queued messages go on. A paused source counts as failed, so the "source failing" DM names it and the cause after `runtime.alert_after_failures` runs, and it catches up once the file is readable again. Text that is not UTF-8 in the file (e.g. a Latin-1 package description) does no harm.
+
 A kernel fix only takes effect after a reboot. For a kernel USN whose packages are installed, the running kernel (`uname -r`, e.g. `6.8.0-145-generic`) is also compared: if its `linux-image-<release>` package is older than the fixed version for the same flavour, the notice is urgent with `再起動待ち` (reboot pending) instead of patched; if no fixed kernel image is installed yet, it is urgent as not applied (`未適用`). HWE and `virtual` metapackages count for the `generic` flavour. A running kernel that dpkg does not know (custom kernel, container) is not compared. `vuln-watch doctor` shows the running kernel it detected.
 
 ### Claude advisories

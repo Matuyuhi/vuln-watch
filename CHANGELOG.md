@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- With `[installed] enabled = true`, one byte that is not UTF-8 in `/var/lib/dpkg/status` (dpkg accepts it, e.g. in the description of a third-party package), or a missing or unreadable file, ended every run before any source was fetched: nothing was sent, not even urgent messages already queued, and no DM said why. The file is now decoded leniently (a package whose name or version is damaged is skipped with a warning in the log). If it cannot be read at all, only the `usn` and `advisory` sources pause and are reported by the "source failing" DM; nothing of theirs is marked seen, so they catch up later. `vuln-watch doctor` says so, and `run --strict` still exits with an error.
 - With `[rules] require_remedy = true`, a CVE List record held back for lack of a fix stayed in `pending` forever. It was downloaded again on every run, and once `cvelist_max_records` (300) of them had piled up no new CVE was read from the CVE List any more, without a "source failing" DM. Held-back records now leave `pending`, and rows already stuck are removed on the next run. A held-back CVE is still sent when GHSA or USN brings the fix.
 
 ### Security

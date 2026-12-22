@@ -172,10 +172,12 @@ fn locked_run(
     }
 
     // Read on every run so upgrades done by apt / unattended-upgrades are reflected.
-    let installed = if cfg.installed.enabled {
-        Some(Installed::load(&cfg.installed)?)
-    } else {
-        None
+    let (installed, installed_error) = match load_installed(cfg) {
+        Ok(installed) => (installed, None),
+        Err(e) => {
+            tracing::error!("{e:#}");
+            (None, Some(e))
+        }
     };
     let installed_match = installed.as_ref().map(|i| InstalledMatch {
         installed: i,
@@ -184,16 +186,21 @@ fn locked_run(
 
     for src in cfg.sources.iter().filter(|s| s.enabled) {
         let name = src.name();
-        let result = process_source(
-            cfg,
-            db,
-            http,
-            secrets,
-            opts,
-            src,
-            installed_match.as_ref(),
-            &mut summary,
-        );
+        let result = match &installed_error {
+            // Not fetched, so nothing is marked seen without the installed check; reported
+            // through `source_failed` like any other failure.
+            Some(e) if src.kind.uses_installed() => Err(anyhow::anyhow!("{e:#}")),
+            _ => process_source(
+                cfg,
+                db,
+                http,
+                secrets,
+                opts,
+                src,
+                installed_match.as_ref(),
+                &mut summary,
+            ),
+        };
         renew_run_lock(db, &mut lock)?;
         match result {
             Ok(got_new) => {
@@ -251,10 +258,26 @@ fn locked_run(
         summary.bootstrapped,
         summary.failed_sources
     );
-    if opts.strict && !summary.failed_sources.is_empty() {
-        anyhow::bail!("sources failed: {}", summary.failed_sources.join(", "));
+    if opts.strict {
+        if !summary.failed_sources.is_empty() {
+            anyhow::bail!("sources failed: {}", summary.failed_sources.join(", "));
+        }
+        // No enabled source uses it, but the configuration is still broken.
+        if let Some(e) = installed_error {
+            return Err(e);
+        }
     }
     Ok(summary)
+}
+
+/// The packages of `[installed]`; `None` when it is disabled.
+fn load_installed(cfg: &Config) -> Result<Option<Installed>> {
+    if !cfg.installed.enabled {
+        return Ok(None);
+    }
+    Installed::load(&cfg.installed)
+        .map(Some)
+        .context("[installed] could not be loaded; usn and advisory sources are paused")
 }
 
 /// Send queued urgent notifications (oldest first). Anything that fails to send stays
@@ -785,6 +808,7 @@ mod tests {
     use crate::discord::{Fail, Recorder};
 
     mod held_cvelist_records;
+    mod unreadable_dpkg_status;
 
     const CONFIG: &str = r#"
 [runtime]
@@ -2089,11 +2113,10 @@ stale_after_hours = 0
 
     #[test]
     fn run_releases_the_lock_on_error() {
-        let (mut cfg, http) = (config(), Http::new(5).unwrap());
-        cfg.installed.enabled = true;
-        cfg.installed.dpkg_status = "/nonexistent/dpkg/status".into();
+        let (cfg, http) = (config(), Http::new(5).unwrap());
         let mut db = Db::open_in_memory().unwrap();
-        let notifier = recorder(&http, vec![]);
+        outbox_with_one_urgent(&db);
+        let notifier = recorder(&http, vec![(0, Fail::Transient)]);
         assert!(run(&cfg, &mut db, &http, &notifier, &secrets(), &run_opts()).is_err());
         assert!(db.get_kv(RUN_LOCK_KEY).unwrap().is_none());
     }
