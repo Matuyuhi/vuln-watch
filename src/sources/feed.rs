@@ -4,13 +4,15 @@ use anyhow::{Context, Result};
 
 use super::{Ctx, Fetched};
 use crate::http::{BodyLimit, Validators};
-use crate::model::{find_cves, Item};
+use crate::model::Item;
 use crate::text::{strip_html, truncate};
 
 pub mod parser_child;
 mod parser_process;
+mod post_cves;
 
 use parser_process::ParserProcess;
+use post_cves::PostCves;
 
 pub fn fetch(name: &str, url: &str, ctx: &Ctx) -> Result<Fetched> {
     let validators = Validators::load(ctx.db, url)?;
@@ -55,17 +57,11 @@ fn parse(source: &str, body: &str) -> Result<Vec<Item>> {
             let id = if e.id.is_empty() { url.clone() } else { e.id };
 
             let mut item = Item::new(source, id);
-            let cves = find_cves(&format!("{title} {summary}"));
-            if cves.len() == 1 {
-                item.cve = Some(cves[0].clone());
-            } else if cves.len() > 1 {
-                let shown: Vec<_> = cves.iter().take(8).cloned().collect();
-                let mut v = shown.join(", ");
-                if cves.len() > shown.len() {
-                    v.push_str(&format!(" 他{}件", cves.len() - shown.len()));
-                }
-                item.extra.push(("CVE".into(), v));
-            }
+            let cves = PostCves::find(&title, &summary);
+            item.cve = cves.cve;
+            item.covered_cves = cves.covered;
+            item.extra
+                .extend(cves.shown.map(|ids| ("CVE".to_string(), ids)));
             item.title = if title.is_empty() {
                 truncate(&summary, 120)
             } else {
@@ -117,7 +113,9 @@ mod tests {
         let a = &items[0];
         assert_eq!(a.title, "USN-8954-1: zlib vulnerability");
         assert_eq!(a.url, "https://ubuntu.com/security/notices/USN-8954-1");
-        assert_eq!(a.cve.as_deref(), Some("CVE-2026-40001"));
+        // Only the text names it.
+        assert_eq!(a.cve, None);
+        assert_eq!(a.covered_cves, ["CVE-2026-40001"]);
         assert!(a.summary.starts_with("It was discovered"));
         assert_eq!(a.published.as_deref(), Some("2026-10-23T12:00:00+00:00"));
 

@@ -635,12 +635,15 @@ fn handle_fetched(
             Level::Digest => {
                 db.enqueue(Queue::Digest, &key, &item, &decision.reason)?;
                 db.set_alerted(&key, Level::Digest)?;
+                mark_covered(db, &item, Level::Digest)?;
                 db.mark_seen(&name, &item.id)?;
                 summary.digested += 1;
             }
             Level::Urgent => {
                 // Persist before cursors/ETags are committed; sent by flush_outbox.
                 db.enqueue(Queue::Outbox, &key, &item, &decision.reason)?;
+                // Already here, so that a source read later in this run does not repeat them.
+                mark_covered(db, &item, Level::Urgent)?;
                 db.mark_seen(&name, &item.id)?;
             }
         }
@@ -651,6 +654,15 @@ fn handle_fetched(
     }
     tracing::info!("{name}: {total} fetched, {new} new");
     Ok(new > 0)
+}
+
+/// The CVEs `item` reports count as notified with it. Their time is left alone when they
+/// already were: it decides about follow-ups on their fixes.
+fn mark_covered(db: &Db, item: &Item, level: Level) -> Result<()> {
+    for cve in &item.covered_cves {
+        db.raise_alerted(cve, level)?;
+    }
+    Ok(())
 }
 
 fn commit(db: &Db, fetched: &Fetched) -> Result<()> {
@@ -888,6 +900,7 @@ mod tests {
     use super::*;
     use crate::discord::{Fail, Recorder};
 
+    mod feed_posts;
     mod held_cvelist_records;
     mod killed_run;
     mod oversized_feed;

@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- A new feed post (e.g. on oss-security) that mentioned one CVE only in its text was taken for that CVE. If the CVE had been notified before, the post was dropped with only a debug log line: "bypass of the fix for CVE-..." never reached you until its own CVE record was published. A release note that mentioned one notified CVE was missing from the digest the same way. Now only a CVE in the title identifies a post. A post on a CVE that you already know can therefore arrive once more when its title does not name the CVE.
+- A feed post that reported several CVEs was followed by an urgent message for each of their CVE records. The CVEs in the title, or those in the text if the title names none (only the up to 8 shown in the message), now count as notified with the post. KEV entries and the "🩹 【修正版が公開・既報】" follow-up are still sent.
+
 ## [1.4.0] - 2026-12-23
 
 ### Added
