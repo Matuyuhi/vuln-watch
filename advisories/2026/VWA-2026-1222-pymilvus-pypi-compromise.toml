@@ -1,21 +1,25 @@
 id = "VWA-2026-1222-pymilvus-pypi-compromise"
-revision = 1
+revision = 2
 status = "active"
 published = 2026-12-22
-expires = 2027-01-21
-severity = "medium"
-confidence = "unverified"
+updated = 2026-12-23
+expires = 2027-01-22
+severity = "high"
+confidence = "confirmed"
 title = "Milvus の公式 Python SDK pymilvus 3.0.6（PyPI）と 3.1.0rc122（TestPyPI）が改ざんされ、import 時に認証情報を集める窃取コードを配布（2026-12-22、約 30 分で削除）"
 summary = """
 2026-12-22、ベクトルデータベース Milvus の公式 Python クライアント pymilvus の 3.0.6 が PyPI で、3.1.0rc122 が TestPyPI で公開され、どちらにも pymilvus/__init__.py の先頭に 163 行の認証情報窃取コードが加えられていた。
 攻撃者はプロジェクトの CI 用 GitHub アカウント sre-ci-robot を使って master に直接 push し、GitHub リリース v3.0.6 を作成した。リリースを契機にプロジェクト自身の公開ワークフローが Trusted Publishing で PyPI にアップロードしたため、PyPI のトークンは必要なかったと報告されている。
 コードは import 時にバックグラウンドで動き、環境変数（/proc/1/environ を含む）、~/.aws・~/.azure・~/.kube・~/.git-credentials、~/.claude・~/.codex などの AI ツールの認証情報、シェルの履歴を集めて外部サーバーに送るよう書かれている。複数の解析によれば、収集処理のバグで送信前に例外になり、公開された形では何も送信されない。
-PyPI は 07:24 UTC ごろから約 32 分間 3.0.6 を配布しており、その間に `pip install pymilvus` などで固定せずにインストールした環境が対象になる。3.0.6 は PyPI から削除され、最新版は 3.0.5 に戻っている。メンテナーは sre-ci-robot の認証情報をローテーションし、PyPI への公開に明示的な承認を必須にしたと報じられている。ミラーやキャッシュには 3.0.6 が残っている可能性がある。"""
+PyPI は 07:24 UTC ごろから約 32 分間 3.0.6 を配布しており、その間に `pip install pymilvus` などで固定せずにインストールした環境が対象になる。
+2026-12-23、プロジェクトは影響を受けていない 3.0 ブランチから作り直したセキュリティリリース 3.0.7 を公開した。リリースノートでは、権限のない者が CI アカウントで PR の手順を回避して 3.0.6 / 3.1.0rc122 を公開したこと、コードは import 時に認証情報を集めようとしたがバグで送信前に止まったことを認めている。
+両版は削除され v3.0.6 タグも消された。CI アカウントの認証情報はローテーションされ、公開は決まった形式のタグからだけ、指定のメンテナーの承認を経て行うよう制限された。3.0.6 / 3.1.0rc122 を入れた場合は 3.0.7 に更新し、ロックファイルを作り直し、影響したイメージを再ビルドするよう推奨している。"""
 cves = []
 actions = [
-  "ロックファイル・コンテナイメージ・CI のキャッシュ・社内ミラーで pymilvus 3.0.6 / 3.1.0rc122 を探して削除し、pymilvus==3.0.5 に固定する",
-  "3.0.6 / 3.1.0rc122 が入ったイメージや仮想環境を作り直す",
+  "ロックファイル・requirements の固定指定・直接ダウンロード URL から pymilvus 3.0.6 / 3.1.0rc122 を外し、プロジェクトが最新の安定版とする 3.0.7 に更新する",
+  "コンテナイメージ・CI のキャッシュ・社内ミラーに 3.0.6 / 3.1.0rc122 が残っていないか確認し、入ったイメージや仮想環境を作り直す",
   "ネットワークログで 131.162.125.176 への通信がないか確認し、通信があればそのホストから到達できた認証情報をすべてローテーションする",
+  "インストール済みの版は import せずに `python -m pip show pymilvus` で確認する（リリースノートの手順）",
   "送信されないとの解析結果があっても、3.0.6 を import したホストの認証情報は予防的にローテーションする",
   "（独自提案）依存パッケージはハッシュ付きの完全一致で固定し、公開直後の版を取り込まない待機期間を設ける",
 ]
@@ -24,6 +28,12 @@ actions = [
 name = "pymilvus (Milvus Python SDK)"
 keywords = ["pymilvus"]
 packages = ["pypi:pymilvus"]
+
+[[references]]
+url = "https://github.com/milvus-io/pymilvus/releases/tag/v3.0.7"
+kind = "primary"
+title = "PyMilvus 3.0.7 リリースノート（2026-12-23、pymilvus-bot、事件の経緯・対応・推奨対策）"
+quote = "The code tried to collect credentials on import, but a bug stopped it before it could send any data."
 
 [[references]]
 url = "https://www.stepsecurity.io/blog/pymilvus-compromised-pypi-3-0-6-credential-stealer"
