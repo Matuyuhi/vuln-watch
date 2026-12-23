@@ -33,7 +33,7 @@ packages = ["pypi:pymilvus"]
 url = "https://github.com/milvus-io/pymilvus/releases/tag/v3.0.7"
 kind = "primary"
 title = "PyMilvus 3.0.7 リリースノート（2026-12-23、pymilvus-bot、事件の経緯・対応・推奨対策）"
-quote = "The code tried to collect credentials on import, but a bug stopped it before it could send any data."
+quote = "PyMilvus 3.0.7 is a security release for Milvus 3.0."
 
 [[references]]
 url = "https://www.stepsecurity.io/blog/pymilvus-compromised-pypi-3-0-6-credential-stealer"
