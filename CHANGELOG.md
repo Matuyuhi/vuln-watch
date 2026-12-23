@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-23
+
 ### Added
 
 - A run that was killed (out of memory, the unit's timeout, a crash, a reboot) is now noticed by the next run. It first sends the messages the killed run left in the outbox, then a DM "⚠️ 前回の実行が `<source>` の処理中に強制終了しました…". The source is read after all others until a run gets past it, and the messages of the other sources go out before it. The kill also counts as a failure of the source. Before, nothing said that runs were being killed, and one source could keep the ones after it from being read. No change to the unit or the config is needed.
@@ -201,7 +203,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - systemd units (`vuln-watch@.service`, run and digest timers) and `deploy/install.sh`.
 - Release archives for x86_64 and aarch64 Linux with SHA256 checksums and build provenance attestations.
 
-[Unreleased]: https://github.com/Matuyuhi/vuln-watch/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/Matuyuhi/vuln-watch/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/Matuyuhi/vuln-watch/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/Matuyuhi/vuln-watch/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Matuyuhi/vuln-watch/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/Matuyuhi/vuln-watch/compare/v1.2.0...v1.2.1
