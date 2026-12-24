@@ -1,0 +1,69 @@
+id = "VWA-2026-1224-movable-type-wizard"
+revision = 1
+status = "active"
+published = 2026-12-24
+expires = 2027-01-23
+severity = "critical"
+confidence = "confirmed"
+title = "Movable Type のインストールウィザード mt-wizard.cgi に認証不要の OS コマンド実行（CVE-2026-125615）が悪用され 12-23 に CISA KEV 入り、サポート終了版（3.3 以降すべて）と派生製品 PowerCMS も影響、更新か mt-wizard.cgi の削除が必要"
+summary = """
+2026-12-01、シックス・アパートが Movable Type 9.3.2 / 9.0.12 / 8.8.8 と Movable Type Premium 9.3.2 / 9.0.12 / 2.20 を公開し、インストールウィザード mt-wizard.cgi の OS コマンドインジェクション（CVE-2026-125615、CVSS v3 9.8）を修正した。認証のない遠隔の攻撃者が細工したリクエストで任意のコマンドを実行でき、同社はすでに攻撃を観測している。
+EOL となった Movable Type 3.3 以降のすべてのバージョンも影響を受け、修正版は出ない。Movable Type をベースにした PowerCMS（7.2 / 6.84 / 5.44 以前とサポート終了版）も同じ脆弱性の影響を受け、アルファサードは修正ファイルを出している（JVN#47533099）。
+JPCERT/CC が 12-01 に注意喚起を出し、CISA は 12-23 に KEV へ追加した（対応期限 12-26）。クラウド版（Movable Type クラウド版、PowerCMS クラウド）は対策済み。Movable Type 系の CMS を自前で運用しているサイトは、更新するか mt-wizard.cgi を削除し、アクセスログで mt-wizard.cgi への不審なリクエストを確認する必要がある。"""
+cves = ["CVE-2026-125615"]
+actions = [
+  "Movable Type 9.3.2 / 9.0.12 / 8.8.8、Movable Type Premium 9.3.2 / 9.0.12 / 2.20 にアップデートする（ソフトウェア版は上書きではなく別ディレクトリへのインストールが推奨されている）",
+  "直ちにアップデートできない場合や EOL 版を使っている場合は、mt-wizard.cgi ファイル自体を削除する（実行権限を外すだけでは不十分な場合がある）",
+  "PowerCMS は mt-wizard.cgi を削除する（PSGI 環境でも同様）か、アルファサードの修正ファイルを適用する。これから初期インストールする場合は HTTP 認証などで mt-wizard.cgi へのアクセスを制限する",
+  "アクセスログ等で mt-wizard.cgi への不審なリクエストの有無を確認し、すでに攻撃を受けていないか調査する",
+]
+
+[[affects]]
+name = "Movable Type"
+keywords = ["movable type", "movabletype"]
+fixed_versions = ["9.3.2", "9.0.12", "8.8.8"]
+
+[[affects]]
+name = "Movable Type Premium"
+keywords = ["movable type premium"]
+fixed_versions = ["9.3.2", "9.0.12", "2.20"]
+
+[[affects]]
+name = "PowerCMS"
+keywords = ["powercms"]
+
+[[references]]
+url = "https://www.sixapart.jp/movabletype/news/2026/12/01-1100.html"
+kind = "primary"
+title = "[重要] Movable Type 9.3.2 / 9.0.12 / 8.8.8、Movable Type Premium 9.3.2 / 9.0.12 / 2.20 の提供を開始（セキュリティアップデート）（シックス・アパート、2026-12-01）"
+quote = "今回修正を行なった脆弱性（CVE-2026-125615）は深刻な脆弱性であり、当社ではすでに攻撃を観測しています。"
+
+[[references]]
+url = "https://www.jpcert.or.jp/at/2026/at260036.html"
+kind = "primary"
+title = "Movable TypeにおけるOSコマンドインジェクションの脆弱性（CVE-2026-125615）に関する注意喚起（JPCERT-AT-2026-0036、2026-12-10 更新）"
+quote = "PowerCMSは、Movable Typeをベースとした製品であり、影響を受けるPowerCMSを使用している場合、アルファサード株式会社が公表している情報を確認し、速やかに対策を適用することを推奨します。"
+
+[[references]]
+url = "https://jvn.jp/jp/JVN73624238/"
+kind = "primary"
+title = "JVN#73624238: Movable TypeにおけるOSコマンドインジェクションの脆弱性"
+quote = "開発者によると、本脆弱性を悪用した攻撃が既に確認されているとのことです。"
+
+[[references]]
+url = "https://www.powercms.jp/news/cve-2026-125615.html"
+kind = "primary"
+title = "CVE-2026-125615 における PowerCMS への影響について（アルファサード、12-09 更新）"
+quote = "調査した結果、PowerCMS にも同様のリスクがあるとわかりました。"
+
+[[references]]
+url = "https://jvn.jp/jp/JVN47533099/"
+kind = "primary"
+title = "JVN#47533099: PowerCMSにおけるOSコマンドインジェクションの脆弱性"
+quote = "なお、PowerCMS クラウドと、すでにサポートが終了しているPowerCMS 4 系以前のバージョンも本脆弱性の影響を受けます。"
+
+[[references]]
+url = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+kind = "primary"
+title = "CISA Known Exploited Vulnerabilities Catalog（CVE-2026-125615 を 2026-12-23 に追加、期限 2026-12-26）"
+quote = "Six Apart Movable Type OS Command Injection Vulnerability"
