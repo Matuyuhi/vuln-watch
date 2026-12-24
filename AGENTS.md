@@ -30,7 +30,7 @@ Flow of `run` (`src/app.rs`):
 5. The run's current stage (a source name) is kept in kv `run:stage` and removed when the run ends; one found by the next run means the previous one was killed (`src/app/killed_run.rs`).
 6. Per-source failure counters (`fail:<name>`, `failalert:<name>` kv) drive the "source failing / recovered" messages.
 
-De-duplication keys (`src/model.rs`): `dedupe_key` is the CVE id when known, otherwise `source:id`; `alert_key` adds `#kev` so a CVE that later enters KEV is notified again. The `alerted` table stores the highest level already sent per key.
+De-duplication keys (`src/model.rs`): `dedupe_key` is the CVE id when known, otherwise `source:id`; `alert_key` adds `#kev` so a CVE that later enters KEV is notified again. A feed post gets a `cve` only from its title (`src/sources/feed/post_cves.rs`); the CVEs it reports otherwise go to `covered_cves` and are recorded as notified with it. The `alerted` table stores the highest level already sent per key.
 
 `pending` table holds discovered-but-unprocessed work (e.g. CVE ids from cvelist awaiting record fetch, processed in batches of `cvelist_max_records`).
 

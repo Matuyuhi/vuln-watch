@@ -11,6 +11,10 @@ pub struct Item {
     pub id: String,
     /// CVE id when known. Used to de-duplicate across sources.
     pub cve: Option<String>,
+    /// CVE ids reported by an item that has no single `cve`, e.g. a feed post on several.
+    /// Notifying the item counts as notifying them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub covered_cves: Vec<String>,
     pub title: String,
     pub summary: String,
     pub url: String,
@@ -195,6 +199,7 @@ mod tests {
     use super::*;
 
     mod find_cves_scaling;
+    mod stored_items;
 
     #[test]
     fn finds_cves() {

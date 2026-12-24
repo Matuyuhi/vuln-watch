@@ -318,6 +318,18 @@ impl Db {
         Ok(())
     }
 
+    /// Record `key` as notified at `level`, unless it already was at that level or a higher
+    /// one: then the row keeps its time.
+    pub fn raise_alerted(&self, key: &str, level: Level) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO alerted (key, level, at) VALUES (?1, ?2, ?3)
+             ON CONFLICT(key) DO UPDATE SET level = excluded.level, at = excluded.at
+             WHERE excluded.level > alerted.level",
+            params![key, level.as_i64(), now()],
+        )?;
+        Ok(())
+    }
+
     /// Add an item to a queue. Returns false if the key was already queued.
     pub fn enqueue(&self, q: Queue, key: &str, item: &Item, reason: &str) -> Result<bool> {
         let json = serde_json::to_string(item)?;
@@ -521,6 +533,7 @@ mod tests {
     use super::*;
 
     mod prune_pending;
+    mod raise_alerted;
 
     #[test]
     fn kv_prefix_and_queue_len() {
