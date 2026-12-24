@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-24
+
 ### Fixed
 
 - A new feed post (e.g. on oss-security) that mentioned one CVE only in its text was taken for that CVE. If the CVE had been notified before, the post was dropped with only a debug log line: "bypass of the fix for CVE-..." never reached you until its own CVE record was published. A release note that mentioned one notified CVE was missing from the digest the same way. Now only a CVE in the title identifies a post. A post on a CVE that you already know can therefore arrive once more when its title does not name the CVE.
@@ -208,7 +210,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - systemd units (`vuln-watch@.service`, run and digest timers) and `deploy/install.sh`.
 - Release archives for x86_64 and aarch64 Linux with SHA256 checksums and build provenance attestations.
 
-[Unreleased]: https://github.com/Matuyuhi/vuln-watch/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/Matuyuhi/vuln-watch/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/Matuyuhi/vuln-watch/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/Matuyuhi/vuln-watch/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/Matuyuhi/vuln-watch/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Matuyuhi/vuln-watch/compare/v1.2.1...v1.3.0
