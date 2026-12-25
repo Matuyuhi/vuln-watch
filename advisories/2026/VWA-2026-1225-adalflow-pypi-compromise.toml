@@ -1,0 +1,37 @@
+id = "VWA-2026-1225-adalflow-pypi-compromise"
+revision = 1
+status = "active"
+published = 2026-12-25
+expires = 2027-01-24
+severity = "medium"
+confidence = "unverified"
+title = "LLM アプリ用 Python フレームワーク AdalFlow の 1.1.5〜1.1.13（PyPI）が改ざんされ、import 時に認証情報窃取コードを実行し永続化（2026-12-24、12-25 に削除）、1.1.4 への固定と認証情報の入れ替えが必要"
+summary = """
+2026-12-24 21:48 UTC から約 2 時間のあいだに、LLM アプリケーション用 Python フレームワーク AdalFlow（PyPI の adalflow）の 1.1.5〜1.1.13 の 9 版が公開され、すべてに窃取コードが含まれていたと StepSecurity が報告した。これらの版は GitHub リポジトリに存在せず PyPI に直接アップロードされたもので、公開権限を得た経路は不明。
+`import adalflow` でバックグラウンドのスレッドが第 2 段のペイロードを攻撃者のサーバー（または攻撃者の PyPI パッケージ adalflow-runtime / adalflow-common の説明欄）から取得して実行し、環境変数、クラウド・Git・SSH・パッケージレジストリの認証情報、ブラウザーのデータ、暗号資産ウォレットを送信する。攻撃者のコマンドを実行でき、site-packages の .pth、crontab、Linux で root の場合は systemd・cron・PAM に永続化するため、パッケージを削除しても残る。
+PyPI は 12-25 00:00 UTC ごろ adalflow・adalflow-runtime・adalflow-common を削除した。1.1.4 が最後の正常な版とされ、ミラー・キャッシュ・コンテナイメージ・ロックファイルには改ざん版が残っている可能性がある。メンテナーによる公式の説明はまだ確認できていない。"""
+cves = []
+actions = [
+  "adalflow 1.1.5〜1.1.13 を import した環境は侵害されたものとして隔離し、Python や pip を動かす前に永続化（.pth・crontab・systemd・cron・PAM）を無効にする",
+  "そのホストやジョブから到達できた認証情報を、別の安全なマシンからすべてローテーションする",
+  "影響を受けたホスト・イメージ・ランナーを作り直し、adalflow==1.1.4 に固定する",
+  "パッケージプロキシや社内ミラーで adalflow 1.1.5〜1.1.13、adalflow-runtime、adalflow-common をブロックし、12-24 21:48 UTC 以降の外向き通信ログを確認する",
+  "依存はハッシュ付きで固定し、新しい版は一定期間置いてから取り込む",
+]
+
+[[affects]]
+name = "AdalFlow (Python)"
+keywords = ["adalflow"]
+packages = ["pypi:adalflow", "pypi:adalflow-runtime", "pypi:adalflow-common"]
+
+[[references]]
+url = "https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack"
+kind = "secondary"
+title = "AdalFlow PyPI Package Compromised in Supply Chain Attack Targeting Developer Credentials（StepSecurity, 2026-12-24、12-25 更新、時系列・ハッシュ・対策つき）"
+quote = "PyPI removed adalflow , adalflow-runtime and adalflow-common at about 00:00 UTC on December 25."
+
+[[references]]
+url = "https://api.osv.dev/v1/vulns/MAL-2026-22343"
+kind = "secondary"
+title = "MAL-2026-22343: Malicious code in adalflow (PyPI)（OSV、悪性パッケージの登録、影響版 1.1.5〜1.1.13）"
+quote = "Malicious code in adalflow (PyPI)"
