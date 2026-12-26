@@ -2,8 +2,12 @@ use std::cmp::Ordering;
 
 use crate::config::{AlreadyFixed, Rules, SourceMode, Watch};
 use crate::installed::{cmp_deb_version, split_kernel_release, Installed};
-use crate::model::{Confidence, Decision, Item, Level};
+use crate::model::{Confidence, Decision, Item, Level, ACTION};
 use crate::text::{contains_word, mask_words};
+
+mod pro_only_fixes;
+
+use pro_only_fixes::ProOnlyFixes;
 
 /// How a watch entry matched an item.
 #[derive(Debug, Clone)]
@@ -180,6 +184,34 @@ fn running_kernel_decision(item: &Item, installed: &Installed) -> Option<Decisio
     })
 }
 
+/// Names shown in a message before the rest is only counted.
+const SHOWN_PACKAGES: usize = 3;
+
+fn first_few(names: &[String]) -> String {
+    let mut shown = names[..names.len().min(SHOWN_PACKAGES)].join(", ");
+    if names.len() > SHOWN_PACKAGES {
+        shown.push_str(&format!(" 他{}件", names.len() - SHOWN_PACKAGES));
+    }
+    shown
+}
+
+/// Whether the owner can act on `item` with what this machine has: a fix that needs
+/// Ubuntu Pro does not count without it.
+pub fn has_remedy(item: &Item, installed: Option<&InstalledMatch>) -> bool {
+    let pro = installed.and_then(|im| ProOnlyFixes::find(item, im));
+    item.remedy && !pro.is_some_and(|p| p.no_other_fix)
+}
+
+/// Replace "run apt upgrade" where it does nothing on this machine.
+pub fn adapt_action(item: &mut Item, installed: Option<&InstalledMatch>) {
+    let Some(pro) = installed.and_then(|im| ProOnlyFixes::find(item, im)) else {
+        return;
+    };
+    if let Some((_, action)) = item.extra.iter_mut().find(|(k, _)| k == ACTION) {
+        *action = pro.action(action);
+    }
+}
+
 /// Decide based on installed packages for items that carry fixed versions (USN).
 /// Returns None when the item has no distro package information.
 fn evaluate_installed(item: &Item, im: &InstalledMatch) -> Option<Decision> {
@@ -197,18 +229,13 @@ fn evaluate_installed(item: &Item, im: &InstalledMatch) -> Option<Decision> {
             }
         }
     }
-    let list = |v: &[String]| {
-        let mut s = v.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
-        if v.len() > 3 {
-            s.push_str(&format!(" 他{}件", v.len() - 3));
-        }
-        s
-    };
     Some(if !vulnerable.is_empty() {
-        Decision::new(
-            Level::Urgent,
-            format!("インストール済み・未適用: {}", list(&vulnerable)),
-        )
+        let vulnerable = first_few(&vulnerable);
+        let reason = match ProOnlyFixes::find(item, im) {
+            Some(pro) => pro.reason(&vulnerable),
+            None => format!("インストール済み・未適用: {vulnerable}"),
+        };
+        Decision::new(Level::Urgent, reason)
     } else if !patched.is_empty() {
         // A kernel fix only takes effect after a reboot.
         if let Some(d) = running_kernel_decision(item, im.installed) {
@@ -217,7 +244,7 @@ fn evaluate_installed(item: &Item, im: &InstalledMatch) -> Option<Decision> {
         match im.already_fixed {
             AlreadyFixed::Digest => Decision::new(
                 Level::Digest,
-                format!("インストール済み・適用済み: {}", list(&patched)),
+                format!("インストール済み・適用済み: {}", first_few(&patched)),
             ),
             AlreadyFixed::Ignore => Decision::new(Level::Ignore, "適用済み"),
         }
@@ -352,7 +379,11 @@ pub fn evaluate_with(
     }
     let d = decide(item, src, rules, watches, installed);
     match d.level {
-        Level::Urgent if rules.require_remedy && !item.remedy && mode != SourceMode::Urgent => {
+        Level::Urgent
+            if rules.require_remedy
+                && mode != SourceMode::Urgent
+                && !has_remedy(item, installed) =>
+        {
             Decision {
                 awaiting_remedy: true,
                 ..Decision::new(Level::Ignore, format!("対処未公開: {}", d.reason))

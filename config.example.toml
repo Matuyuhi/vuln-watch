@@ -53,6 +53,10 @@ enabled = true
 # dpkg_status = "/var/lib/dpkg/status"
 # release = "noble"   # default: read from /etc/os-release
 already_fixed = "digest"
+# Whether this machine gets the updates that need Ubuntu Pro (esm-apps, esm-infra):
+# "enabled", "disabled", or "auto" to look for them in the apt sources. Without them, a
+# notice that only Pro fixes says so instead of "run apt upgrade".
+# esm = "auto"
 
 # Watch list
 #   keywords  whole-word, case-insensitive match on title, products and description
