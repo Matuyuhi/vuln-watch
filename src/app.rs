@@ -1,6 +1,6 @@
 use anyhow::{Context, Result};
 
-use crate::config::{Config, DeliveryMode, SourceConfig};
+use crate::config::{Config, DeliveryMode, DiscordConfig, SourceConfig};
 use crate::db::{awaiting_remedy_id, Db, DigestEntry, Queue};
 use crate::discord::{self, Message, Notifier, Target};
 use crate::http::Http;
@@ -10,6 +10,8 @@ use crate::rules::{self, InstalledMatch};
 use crate::sources::{self, Ctx, Fetched};
 use crate::text::{code_block, truncate};
 
+pub mod broken_config;
+mod fallback_delivery;
 mod killed_run;
 
 pub struct Secrets {
@@ -60,7 +62,11 @@ pub fn build_target(cfg: &Config, secrets: &Secrets, dry_run: bool) -> Result<Ta
     if dry_run {
         return Ok(Target::Stdout);
     }
-    Ok(match cfg.discord.mode {
+    discord_target(&cfg.discord, secrets)
+}
+
+fn discord_target(discord: &DiscordConfig, secrets: &Secrets) -> Result<Target> {
+    Ok(match discord.mode {
         DeliveryMode::Dm => Target::Dm {
             token: secrets
                 .bot_token
@@ -69,7 +75,7 @@ pub fn build_target(cfg: &Config, secrets: &Secrets, dry_run: bool) -> Result<Ta
             user_id: secrets
                 .user_id
                 .clone()
-                .or_else(|| cfg.discord.user_id.clone())
+                .or_else(|| discord.user_id.clone())
                 .context("Discord user id is not set (discord.user_id or DISCORD_USER_ID)")?,
         },
         DeliveryMode::Webhook => {
@@ -79,7 +85,7 @@ pub fn build_target(cfg: &Config, secrets: &Secrets, dry_run: bool) -> Result<Ta
             discord::validate_webhook_url(&url)?;
             Target::Webhook {
                 url,
-                username: cfg.discord.username.clone(),
+                username: discord.username.clone(),
             }
         }
     })
@@ -177,6 +183,7 @@ fn locked_run(
     }
 
     if !opts.dry_run {
+        broken_config::loaded(cfg, db, notifier);
         report_killed_run(cfg, db, notifier, &mut summary, &mut lock)?;
     }
 
@@ -900,6 +907,7 @@ mod tests {
     use super::*;
     use crate::discord::{Fail, Recorder};
 
+    mod broken_config;
     mod feed_posts;
     mod held_cvelist_records;
     mod killed_run;

@@ -22,7 +22,7 @@ use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 
 use crate::app::{RunOptions, Secrets};
-use crate::config::Config;
+use crate::config::{Config, Runtime};
 use crate::db::Db;
 use crate::discord::Notifier;
 use crate::http::Http;
@@ -99,7 +99,8 @@ enum Command {
         /// Include pre-releases (implied when running a pre-release)
         #[arg(long)]
         pre: bool,
-        /// Reinstall even if already up to date
+        /// Reinstall even if already up to date, and install a version that cannot load the
+        /// current config
         #[arg(long)]
         force: bool,
     },
@@ -187,6 +188,17 @@ impl Command {
     }
 }
 
+fn report_broken_config(
+    config: &Path,
+    err: &anyhow::Error,
+    db_path: &Path,
+    secrets: &Secrets,
+) -> Result<()> {
+    let http = Http::new(Runtime::default().http_timeout_secs)?;
+    let db = Db::open(db_path)?;
+    app::broken_config::report(config, err, &db, &http, secrets)
+}
+
 fn real_main() -> Result<ExitCode> {
     let cli = Cli::parse();
     if let Command::ParseFeed {
@@ -217,6 +229,7 @@ fn real_main() -> Result<ExitCode> {
             .ok()
             .filter(|t| !t.trim().is_empty());
         let opts = upgrade::Options {
+            config: cli.config,
             check,
             version,
             pre,
@@ -281,10 +294,22 @@ fn real_main() -> Result<ExitCode> {
         }
     }
 
-    let cfg = Config::load(&cli.config)?;
     let secrets = Secrets::from_env();
-    let http = Http::new(cfg.runtime.http_timeout_secs)?;
     let db_path = cli.state_dir.join("state.db");
+    let cfg = match Config::load(&cli.config) {
+        Ok(cfg) => cfg,
+        Err(e) => {
+            if matches!(cli.command, Command::Run { dry_run: false, .. }) {
+                if let Err(report) = report_broken_config(&cli.config, &e, &db_path, &secrets) {
+                    tracing::warn!(
+                        "could not tell the owner that the config is broken: {report:#}"
+                    );
+                }
+            }
+            return Err(e);
+        }
+    };
+    let http = Http::new(cfg.runtime.http_timeout_secs)?;
 
     match cli.command {
         Command::Run {
