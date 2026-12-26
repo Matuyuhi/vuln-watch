@@ -1,15 +1,16 @@
 id = "VWA-2026-1225-adalflow-pypi-compromise"
-revision = 1
+revision = 2
 status = "active"
 published = 2026-12-25
+updated = 2026-12-26
 expires = 2027-01-24
-severity = "medium"
-confidence = "unverified"
+severity = "high"
+confidence = "confirmed"
 title = "LLM アプリ用 Python フレームワーク AdalFlow の 1.1.5〜1.1.13（PyPI）が改ざんされ、import 時に認証情報窃取コードを実行し永続化（2026-12-24、12-25 に削除）、1.1.4 への固定と認証情報の入れ替えが必要"
 summary = """
 2026-12-24 21:48 UTC から約 2 時間のあいだに、LLM アプリケーション用 Python フレームワーク AdalFlow（PyPI の adalflow）の 1.1.5〜1.1.13 の 9 版が公開され、すべてに窃取コードが含まれていたと StepSecurity が報告した。これらの版は GitHub リポジトリに存在せず PyPI に直接アップロードされたもので、公開権限を得た経路は不明。
 `import adalflow` でバックグラウンドのスレッドが第 2 段のペイロードを攻撃者のサーバー（または攻撃者の PyPI パッケージ adalflow-runtime / adalflow-common の説明欄）から取得して実行し、環境変数、クラウド・Git・SSH・パッケージレジストリの認証情報、ブラウザーのデータ、暗号資産ウォレットを送信する。攻撃者のコマンドを実行でき、site-packages の .pth、crontab、Linux で root の場合は systemd・cron・PAM に永続化するため、パッケージを削除しても残る。
-PyPI は 12-25 00:00 UTC ごろ adalflow・adalflow-runtime・adalflow-common を削除した。1.1.4 が最後の正常な版とされ、ミラー・キャッシュ・コンテナイメージ・ロックファイルには改ざん版が残っている可能性がある。メンテナーによる公式の説明はまだ確認できていない。"""
+PyPI は 12-25 00:00 UTC ごろ adalflow・adalflow-runtime・adalflow-common を削除した。1.1.4 が最後の正常な版とされ、ミラー・キャッシュ・コンテナイメージ・ロックファイルには改ざん版が残っている可能性がある。12-25、GitHub Advisory Database が GHSA-6vh8-p8w5-5x5q（OpenSSF の悪性パッケージ登録が出典）として 1.1.5〜1.1.13 の改ざんをマルウェアとして掲載し、乗っ取られたアカウントから似た名前の悪性パッケージも公開されたとしている。修正版の扱いはなく、メンテナーによる公式の説明はまだ確認できていない（12-26 時点で GitHub の issue #532 / #533 にメンテナーの返信なし）。"""
 cves = []
 actions = [
   "adalflow 1.1.5〜1.1.13 を import した環境は侵害されたものとして隔離し、Python や pip を動かす前に永続化（.pth・crontab・systemd・cron・PAM）を無効にする",
@@ -23,6 +24,12 @@ actions = [
 name = "AdalFlow (Python)"
 keywords = ["adalflow"]
 packages = ["pypi:adalflow", "pypi:adalflow-runtime", "pypi:adalflow-common"]
+
+[[references]]
+url = "https://github.com/advisories/GHSA-6vh8-p8w5-5x5q"
+kind = "primary"
+title = "GHSA-6vh8-p8w5-5x5q: Malicious code in adalflow (PyPI)（GitHub Advisory Database、2026-12-25、マルウェア、影響版 1.1.5〜1.1.13）"
+quote = "Versions 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.1.9, 1.1.10, 1.1.11, 1.1.12, 1.1.13 were compromised."
 
 [[references]]
 url = "https://www.stepsecurity.io/blog/adalflow-pypi-supply-chain-attack"
