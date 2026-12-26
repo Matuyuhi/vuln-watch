@@ -4,6 +4,8 @@ use std::path::Path;
 use anyhow::{bail, Context, Result};
 use serde::Deserialize;
 
+pub mod load_error;
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
@@ -29,6 +31,22 @@ pub enum DeliveryMode {
     Dm,
     /// Incoming webhook of a channel (needs DISCORD_WEBHOOK_URL).
     Webhook,
+}
+
+impl DeliveryMode {
+    /// As written in the config.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            DeliveryMode::Dm => "dm",
+            DeliveryMode::Webhook => "webhook",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        [DeliveryMode::Dm, DeliveryMode::Webhook]
+            .into_iter()
+            .find(|mode| mode.as_str() == name)
+    }
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

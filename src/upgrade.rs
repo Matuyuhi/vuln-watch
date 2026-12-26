@@ -16,16 +16,20 @@ use sha2::{Digest, Sha256};
 
 use crate::http::{BodyLimit, Http};
 
+mod config_check;
+
 const REPO: &str = "Matuyuhi/vuln-watch";
 
 pub struct Options {
+    /// The config that the new version has to load.
+    pub config: PathBuf,
     /// Only report whether an update is available.
     pub check: bool,
     /// Install this version instead of the latest (may be a downgrade).
     pub version: Option<String>,
     /// Consider pre-releases. Implied when the running version is one.
     pub pre: bool,
-    /// Reinstall even when already up to date.
+    /// Reinstall even when already up to date, and skip the check of the config.
     pub force: bool,
 }
 
@@ -76,7 +80,8 @@ pub fn run(http: &Http, github_token: Option<&str>, opts: &Options) -> Result<()
     }
 
     println!("upgrading vuln-watch {current} -> {target}");
-    install(http, &target)
+    let config = (!opts.force).then_some(opts.config.as_path());
+    install(http, &target, config)
 }
 
 pub fn parse_version(v: &str) -> Result<Version> {
@@ -109,7 +114,8 @@ fn pick_latest(releases: &[Release], pre: bool) -> Option<Version> {
         .max()
 }
 
-fn install(http: &Http, version: &Version) -> Result<()> {
+/// `config`: refuse a version that cannot load it.
+fn install(http: &Http, version: &Version, config: Option<&Path>) -> Result<()> {
     let target = format!("{}-unknown-linux-gnu", std::env::consts::ARCH);
     let name = format!("vuln-watch-v{version}-{target}");
     let archive = format!("{name}.tar.gz");
@@ -144,7 +150,18 @@ fn install(http: &Http, version: &Version) -> Result<()> {
         bail!("tar failed to extract {archive} ({status})");
     }
 
-    let script = dir.path().join(&name).join("deploy/install.sh");
+    let unpacked = dir.path().join(&name);
+    if let Some(config) = config.filter(|c| c.exists()) {
+        config_check::run(&unpacked.join("vuln-watch"), config, dir.path()).with_context(|| {
+            format!(
+                "vuln-watch {version} cannot load {}, see above; nothing was changed. Fix the \
+                 config, or install it anyway with --force",
+                config.display()
+            )
+        })?;
+    }
+
+    let script = unpacked.join("deploy/install.sh");
     let status = Command::new(&script)
         .status()
         .with_context(|| format!("running {}", script.display()))?;

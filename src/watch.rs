@@ -523,6 +523,11 @@ fn list_table(cfg: &Config) -> String {
     out
 }
 
+/// Where an edit keeps the config it replaced.
+pub fn backup_path(path: &Path) -> PathBuf {
+    PathBuf::from(format!("{}.bak", path.display()))
+}
+
 /// Replace `path` atomically, keeping its mode and owner and the old text in `<path>.bak`.
 fn write_config(path: &Path, text: &str) -> Result<()> {
     let meta = fs::metadata(path).with_context(|| format!("failed to stat {}", path.display()))?;
@@ -536,7 +541,7 @@ fn write_config(path: &Path, text: &str) -> Result<()> {
         .to_string_lossy()
         .into_owned();
     let tmp = dir.join(format!(".{file_name}.tmp"));
-    let bak = PathBuf::from(format!("{}.bak", path.display()));
+    let bak = backup_path(path);
 
     let mut f = match fs::File::create(&tmp) {
         Ok(f) => f,

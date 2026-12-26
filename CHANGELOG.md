@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- When `config.toml` does not load (a typo, an unknown option, a file the service cannot read), `run` now sends one DM with the reason, and one when the config loads again. Before, every run stopped before it could tell anyone, and notifications ended without a word. The same reason is sent once. The DM names the line but does not quote it, since the file can hold secrets. It needs the bot token or webhook URL in `/etc/vuln-watch/env`; the recipient is also taken from the last config that loaded, so it arrives after a TOML syntax error too. `run` still exits with an error. No change to the config is needed.
+
+### Changed
+
+- `vuln-watch upgrade` checks that the new version can load the current `config.toml` before it replaces anything. If not (e.g. `--version` with an older release that does not know an option you use), it prints the error and keeps the installed version. `--force` skips the check.
+
 ## [1.4.1] - 2026-12-24
 
 ### Fixed
