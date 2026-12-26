@@ -8,12 +8,19 @@ use anyhow::{Context, Result};
 
 use crate::config::InstalledConfig;
 
+mod apt_sources;
+mod esm_access;
+
+pub use esm_access::EsmAccess;
+
 #[derive(Debug, Default, Clone)]
 pub struct Installed {
     /// Ubuntu release codename (e.g. "noble").
     pub release: Option<String>,
     /// Running kernel release (`uname -r`, e.g. "6.8.0-145-generic").
     pub kernel: Option<String>,
+    /// Ubuntu Pro (ESM) pockets this machine installs updates from.
+    pub esm: EsmAccess,
     packages: HashMap<String, String>,
 }
 
@@ -46,6 +53,7 @@ impl Installed {
         Ok(Self {
             release,
             kernel,
+            esm: EsmAccess::load(cfg.esm),
             packages,
         })
     }
@@ -59,12 +67,19 @@ impl Installed {
                 .map(|(k, v)| (k.to_string(), v.to_string()))
                 .collect(),
             kernel: None,
+            esm: EsmAccess::default(),
         }
     }
 
     #[cfg(test)]
     pub fn with_kernel(mut self, release: &str) -> Self {
         self.kernel = Some(release.to_string());
+        self
+    }
+
+    #[cfg(test)]
+    pub fn with_esm(mut self, esm: EsmAccess) -> Self {
+        self.esm = esm;
         self
     }
 
@@ -300,6 +315,7 @@ mod tests {
         let base = Installed {
             release: Some("noble".into()),
             kernel: None,
+            esm: EsmAccess::default(),
             packages: parse_dpkg_status(text),
         };
         assert_eq!(base.kernel_version(), None);

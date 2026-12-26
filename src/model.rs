@@ -35,6 +35,10 @@ pub struct Item {
     /// (Ubuntu Security Notices). Compared against installed packages.
     #[serde(default)]
     pub fixed: Vec<(String, String)>,
+    /// Packages of `fixed` whose fix is only for Ubuntu Pro, with the pocket that has it
+    /// ("esm-apps", "esm-infra").
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fixed_esm: Vec<(String, String)>,
     /// Set only for advisories written by the scheduled Claude research (`advisory` sources);
     /// they are decided by their own rule instead of KEV / CVSS.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -69,6 +73,9 @@ impl Confidence {
         }
     }
 }
+
+/// `Item::extra` key of what the owner should do.
+pub const ACTION: &str = "対処";
 
 impl Item {
     pub fn new(source: &str, id: impl Into<String>) -> Self {

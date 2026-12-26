@@ -634,9 +634,10 @@ fn check_installed(r: &mut Report, cfg: &Config) {
             r.ok(
                 "installed",
                 format!(
-                    "{} packages (release: {}, running kernel: {kernel})",
+                    "{} packages (release: {}, running kernel: {kernel}, {})",
                     i.package_count(),
-                    i.release.as_deref().unwrap_or("unknown")
+                    i.release.as_deref().unwrap_or("unknown"),
+                    i.esm.describe()
                 ),
             )
         }
