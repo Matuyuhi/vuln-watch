@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-26
+
 ### Added
 
 - When `config.toml` does not load (a typo, an unknown option, a file the service cannot read), `run` now sends one DM with the reason, and one when the config loads again. Before, every run stopped before it could tell anyone, and notifications ended without a word. The same reason is sent once. The DM names the line but does not quote it, since the file can hold secrets. It needs the bot token or webhook URL in `/etc/vuln-watch/env`; the recipient is also taken from the last config that loaded, so it arrives after a TOML syntax error too. `run` still exits with an error. No change to the config is needed.
@@ -218,7 +220,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - systemd units (`vuln-watch@.service`, run and digest timers) and `deploy/install.sh`.
 - Release archives for x86_64 and aarch64 Linux with SHA256 checksums and build provenance attestations.
 
-[Unreleased]: https://github.com/Matuyuhi/vuln-watch/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/Matuyuhi/vuln-watch/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/Matuyuhi/vuln-watch/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/Matuyuhi/vuln-watch/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/Matuyuhi/vuln-watch/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/Matuyuhi/vuln-watch/compare/v1.3.0...v1.3.1
