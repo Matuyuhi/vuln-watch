@@ -4,7 +4,10 @@ use std::path::Path;
 use anyhow::{bail, Context, Result};
 use serde::Deserialize;
 
+mod esm_setting;
 pub mod load_error;
+
+pub use esm_setting::EsmSetting;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -169,6 +172,9 @@ pub struct InstalledConfig {
     pub release: Option<String>,
     #[serde(default)]
     pub already_fixed: AlreadyFixed,
+    /// Whether fixes in the Ubuntu Pro (ESM) pockets can be installed here.
+    #[serde(default)]
+    pub esm: EsmSetting,
 }
 
 impl Default for InstalledConfig {
@@ -179,6 +185,7 @@ impl Default for InstalledConfig {
             os_release: default_os_release(),
             release: None,
             already_fixed: AlreadyFixed::Digest,
+            esm: EsmSetting::Auto,
         }
     }
 }

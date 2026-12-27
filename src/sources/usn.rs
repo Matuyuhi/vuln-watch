@@ -11,11 +11,13 @@ use serde::Deserialize;
 
 use super::{Ctx, Fetched};
 use crate::http::{BodyLimit, Validators};
-use crate::model::Item;
+use crate::model::{Item, ACTION};
 use crate::text::{collapse_ws, truncate};
 
 pub const DEFAULT_URL: &str = "https://ubuntu.com/security/notices.json";
 const PAGE_SIZE: usize = 20;
+/// Pockets with this prefix (`esm-apps`, `esm-infra`) need Ubuntu Pro.
+const ESM_PREFIX: &str = "esm-";
 /// Walk back at most this many pages (PAGE_SIZE notices each) to the previous position.
 const MAX_PAGES: usize = 25;
 
@@ -51,6 +53,9 @@ struct Package {
     version: Option<String>,
     #[serde(default)]
     is_source: Option<bool>,
+    /// Where the package is published: "security", "updates", "esm-apps", ...
+    #[serde(default)]
+    pocket: Option<String>,
 }
 
 fn page_url(base: &str, offset: usize, release: Option<&str>) -> String {
@@ -178,6 +183,10 @@ fn to_item(source: &str, n: Notice, release: Option<&str>) -> Item {
                 if release.is_some() {
                     if let Some(v) = p.version.as_ref().filter(|v| !v.is_empty()) {
                         item.fixed.push((p.name.clone(), v.clone()));
+                        let esm = p.pocket.as_ref().filter(|p| p.starts_with(ESM_PREFIX));
+                        if let Some(pocket) = esm {
+                            item.fixed_esm.push((p.name.clone(), pocket.clone()));
+                        }
                     }
                 }
             }
@@ -187,7 +196,7 @@ fn to_item(source: &str, n: Notice, release: Option<&str>) -> Item {
     item.remedy = true;
     if !item.fixed.is_empty() {
         item.extra.push((
-            "対処".into(),
+            ACTION.into(),
             "sudo apt update && sudo apt upgrade（カーネル・libc 等は再起動も）".into(),
         ));
     }
@@ -197,6 +206,8 @@ fn to_item(source: &str, n: Notice, release: Option<&str>) -> Item {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    mod esm_pockets;
 
     const SAMPLE: &str = r#"{
       "notices": [

@@ -13,3 +13,16 @@ fn item_stored_before_covered_cves_existed_still_loads() {
     let stored = serde_json::to_string(&item).unwrap();
     assert_eq!(serde_json::from_str::<Item>(&stored).unwrap(), item);
 }
+
+#[test]
+fn item_stored_before_fixed_esm_existed_still_loads() {
+    let mut item = Item::new("usn", "USN-1-1");
+    item.fixed = vec![("python3-pip".into(), "24.0+esm1".into())];
+    let stored = serde_json::to_string(&item).unwrap();
+    assert!(!stored.contains("fixed_esm"));
+    assert_eq!(serde_json::from_str::<Item>(&stored).unwrap(), item);
+
+    item.fixed_esm = vec![("python3-pip".into(), "esm-apps".into())];
+    let stored = serde_json::to_string(&item).unwrap();
+    assert_eq!(serde_json::from_str::<Item>(&stored).unwrap(), item);
+}

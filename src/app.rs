@@ -587,11 +587,12 @@ fn handle_fetched(
 
     let total = fetched.items.len();
     let mut new = 0;
-    for item in std::mem::take(&mut fetched.items) {
+    for mut item in std::mem::take(&mut fetched.items) {
         // An item held back for lack of a fix is only decided again once it has one.
         let awaiting_key = awaiting_remedy_id(&item.id);
+        let has_remedy = rules::has_remedy(&item, installed);
         let seen =
-            db.is_seen(&name, &item.id)? || (!item.remedy && db.is_seen(&name, &awaiting_key)?);
+            db.is_seen(&name, &item.id)? || (!has_remedy && db.is_seen(&name, &awaiting_key)?);
         // An advisory seen without a fix and since updated with one (same id) is decided
         // again only for the "fix available" follow-up; it is not counted as new.
         let followup_only = seen && remedy_followup_due(cfg, db, &item, &item.alert_key())?;
@@ -618,6 +619,7 @@ fn handle_fetched(
                 decision.reason
             );
         }
+        rules::adapt_action(&mut item, installed);
         let key = item.alert_key();
         let already = db.alerted_level(&key)?;
         match decision.level {
@@ -912,6 +914,7 @@ mod tests {
     mod held_cvelist_records;
     mod killed_run;
     mod oversized_feed;
+    mod pro_only_fixes;
     mod unreadable_dpkg_status;
 
     const CONFIG: &str = r#"

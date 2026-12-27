@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- A USN whose fix is published only for Ubuntu Pro (`esm-apps`, `esm-infra`) told the owner of a machine without Pro to run `apt upgrade`, which does nothing there. The message is still urgent, but its reason now says `Ubuntu Pro の esm-apps でのみ修正`, and it tells you to enable Pro or remove the package. When only some of the outdated packages need Pro, they are named. With `[rules] require_remedy = true` such a notice is held back unless another outdated package has a normal fix. Nothing changes on a machine that has Pro.
+
+### Added
+
+- `[installed] esm = "auto" | "enabled" | "disabled"` says whether this machine gets the updates for Ubuntu Pro. The default, `"auto"`, looks for them in the apt sources (`/etc/apt/sources.list` and `sources.list.d`). `vuln-watch doctor` shows the result. No change to the config is needed.
+
 ## [1.5.0] - 2026-12-26
 
 ### Added

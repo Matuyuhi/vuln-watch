@@ -40,7 +40,7 @@ Other modules:
 
 - `config.rs` — TOML schema; `config.example.toml` is the reference and is what the smoke test runs against.
 - `sources/feed/` — `run` parses feeds by starting itself as `vuln-watch parse-feed` (hidden command) with a limit on memory (`memory_limit.rs`, the global allocator) and time.
-- `installed.rs` — parses `/var/lib/dpkg/status` and `/etc/os-release`, dpkg version ordering for USN matching. Re-read every run.
+- `installed.rs` — parses `/var/lib/dpkg/status` and `/etc/os-release`, dpkg version ordering for USN matching. Re-read every run. `installed/` reads from `/etc/apt` which Ubuntu Pro (ESM) pockets the machine uses; `rules/pro_only_fixes.rs` changes the reason and the action when a fix is only there.
 - `discord.rs` — message formatting and delivery (bot DM or webhook). User-facing message text is Japanese.
 - `doctor.rs` / `upgrade.rs` — run without loading the config (handled before `Config::load` in `main.rs`) so they work when the config is broken. `upgrade` mirrors `install.sh` (release download + `SHA256SUMS` check).
 - `deploy/` — systemd units (`vuln-watch@.service` is a template: `vuln-watch@run`, `@digest`, `@test-notify`), `install.sh` for source installs. Root `install.sh` is the curl installer for releases.
