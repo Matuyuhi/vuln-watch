@@ -1,19 +1,19 @@
 id = "VWA-2026-1207-linux-netfilter-ipv6-frag"
-revision = 1
+revision = 2
 status = "active"
 published = 2026-12-07
-updated = 2026-12-23
+updated = 2026-12-27
 expires = 2027-01-22
 severity = "high"
 confidence = "confirmed"
-title = "Linux カーネルの netfilter conntrack の欠陥（CVE-2026-139281、CVSS 9.1）で、細工した IPv6 パケットがホストのファイアウォールを素通り、Ubuntu は優先度を Critical に上げたが 12-20 時点で全リリース修正準備中、Debian と RHEL は修正カーネルあり"
+title = "Linux カーネルの netfilter conntrack の欠陥（CVE-2026-139281、CVSS 9.1）で、細工した IPv6 パケットがホストのファイアウォールを素通り、Ubuntu も 12-23 に 16.04〜26.10 の修正カーネルを公開（優先度 Critical）、Debian と RHEL も修正済み、カーネル更新と再起動が必要"
 summary = """
 Linux カーネルの netfilter のコネクション追跡（nf_conntrack）が IPv6 の断片を再構成するとき、ヘッダの位置を 8 ビットに切り詰めてしまう欠陥がある（CVE-2026-139281）。長い拡張ヘッダ列を持つ断片化パケットを送ると、conntrack が記録する宛先ポートと実際に届くポートがずれ、iptables / nftables のステートフルなルールで閉じたつもりの IPv6 のポートに、認証なしで外部から通信が届きうる。コード実行やメモリ破壊の欠陥ではない。
-影響は 2.6.15（2006 年）以降のほぼすべてのカーネル。Ubuntu は優先度を Medium から Critical に上げたが、12-20 更新の CVE ページでは 16.04〜26.10 の linux がすべて Vulnerable（修正準備中）のまま。Debian は bookworm 6.1.194-1（DLA-4974-1）・trixie 6.12.121-1（DSA-6688-1）で、Red Hat は 12-03 以降の RHSA で修正した。
+影響は 2.6.15（2006 年）以降のほぼすべてのカーネル。Ubuntu は優先度を Medium から Critical に上げ、2026-12-23 の USN で 16.04〜26.10 の修正カーネルを公開した（linux は 26.10 7.3.0-23.23 / 26.04 7.0.0-56.56 / 24.04 6.8.0-163.163 / 22.04 5.15.0-217.227 / 20.04 5.4.0-259.279、18.04・16.04 は Ubuntu Pro。14.04 は作業中）。Debian は bookworm 6.1.194-1（DLA-4974-1）・trixie 6.12.121-1（DSA-6688-1）で、Red Hat は 12-03 以降の RHSA で修正した。
 IPv6 の断片が届き、待ち受けているサービスをホストのファイアウォールだけで隠しているサーバーが対象になる。12-05 時点で公開の PoC も悪用の報告もなく、CISA KEV にも未掲載。"""
 cves = ["CVE-2026-139281"]
 actions = [
-  "各ディストリビューションの修正カーネルを適用して再起動する（Debian は bookworm 6.1.194-1・trixie 6.12.121-1 以降、RHEL は 12-03 以降の RHSA、上流は 5.10.275 / 5.15.226 / 6.1.193 / 6.6.163 / 6.12.119 / 6.18.65 / 7.3.6 以降）。Ubuntu は修正版が出しだい適用する",
+  "各ディストリビューションの修正カーネルを適用して再起動する（Debian は bookworm 6.1.194-1・trixie 6.12.121-1 以降、RHEL は 12-03 以降の RHSA、上流は 5.10.275 / 5.15.226 / 6.1.193 / 6.6.163 / 6.12.119 / 6.18.65 / 7.3.6 以降）。Ubuntu は 12-23 の USN の修正カーネル（linux は 24.04 で 6.8.0-163.163、22.04 で 5.15.0-217.227 以降。クラウド向けなどの派生カーネルは各 USN の版）",
   "修正カーネルを入れられない間、IPv6 を使わないシステムでは IPv6 を無効化する（Red Hat の緩和策。IPv6 の通信はすべて止まる）",
   "（独自提案）ホストの nftables / iptables だけで守っている IPv6 のサービスを洗い出し、localhost への bind、サービス側の認証、上流のファイアウォールで二重に守る",
   "（独自提案）断片化した IPv6 パケットを受ける必要がなければ、ホストの手前（ルーターやクラウドのファイアウォール）で落とす",
@@ -28,8 +28,14 @@ fixed_versions = ["5.10.275", "5.15.226", "6.1.193", "6.6.163", "6.12.119", "6.1
 [[references]]
 url = "https://ubuntu.com/security/CVE-2026-139281"
 kind = "primary"
-title = "CVE-2026-139281（Ubuntu、優先度 Critical、2026-12-20 更新、16.04〜26.10 の linux は Vulnerable・修正準備中）"
+title = "CVE-2026-139281（Ubuntu、優先度 Critical、2026-12-24 更新、16.04〜26.10 の linux は修正済み・14.04 は作業中）"
 quote = "An unauthenticated remote attacker can bypass firewall rules"
+
+[[references]]
+url = "https://ubuntu.com/security/notices/USN-9900-1"
+kind = "primary"
+title = "USN-9900-1: Linux kernel vulnerabilities（2026-12-23、Ubuntu 24.04 の linux 6.8.0-163.163 ほか。同日の USN-9893-1 / 9895-1 / 9914-1 / 9917-1 / 9920-1 などで他リリース・派生カーネルも修正）"
+quote = "CVE-2026-139281"
 
 [[references]]
 url = "https://cveawg.mitre.org/api/cve/CVE-2026-139281"
