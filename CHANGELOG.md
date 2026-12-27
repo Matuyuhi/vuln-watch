@@ -5,13 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-### Fixed
-
-- A USN whose fix is published only for Ubuntu Pro (`esm-apps`, `esm-infra`) told the owner of a machine without Pro to run `apt upgrade`, which does nothing there. The message is still urgent, but its reason now says `Ubuntu Pro の esm-apps でのみ修正`, and it tells you to enable Pro or remove the package. When only some of the outdated packages need Pro, they are named. With `[rules] require_remedy = true` such a notice is held back unless another outdated package has a normal fix. Nothing changes on a machine that has Pro.
+## [1.6.0] - 2026-12-27
 
 ### Added
 
 - `[installed] esm = "auto" | "enabled" | "disabled"` says whether this machine gets the updates for Ubuntu Pro. The default, `"auto"`, looks for them in the apt sources (`/etc/apt/sources.list` and `sources.list.d`). `vuln-watch doctor` shows the result. No change to the config is needed.
+
+### Fixed
+
+- A USN whose fix is published only for Ubuntu Pro (`esm-apps`, `esm-infra`) told the owner of a machine without Pro to run `apt upgrade`, which does nothing there. The message is still urgent, but its reason now says `Ubuntu Pro の esm-apps でのみ修正`, and it tells you to enable Pro or remove the package. When only some of the outdated packages need Pro, they are named. With `[rules] require_remedy = true` such a notice is held back unless another outdated package has a normal fix. Nothing changes on a machine that has Pro.
 
 ## [1.5.0] - 2026-12-26
 
@@ -228,7 +230,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - systemd units (`vuln-watch@.service`, run and digest timers) and `deploy/install.sh`.
 - Release archives for x86_64 and aarch64 Linux with SHA256 checksums and build provenance attestations.
 
-[Unreleased]: https://github.com/Matuyuhi/vuln-watch/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/Matuyuhi/vuln-watch/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/Matuyuhi/vuln-watch/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Matuyuhi/vuln-watch/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/Matuyuhi/vuln-watch/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/Matuyuhi/vuln-watch/compare/v1.3.1...v1.4.0
