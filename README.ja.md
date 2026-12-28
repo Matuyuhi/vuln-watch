@@ -232,6 +232,8 @@ vuln-watch [--config PATH] [--state-dir DIR] <COMMAND>
 
 インストール済みのホストでは、シェルから実行した `run`・`digest`・`test-notify`・`check-config` は systemd のサービスとして動きます。`sudo` を付けると、vuln-watch が `vuln-watch@.service` と同じ設定で `systemd-run` 経由で自分自身を実行し直します。そのため `/etc/vuln-watch/env` の認証情報を使い、タイマーと同じ state を共有しつつ、出力と終了コードはそのまま端末に返ります（`sudo vuln-watch digest`、`sudo vuln-watch run --strict` など）。`sudo` なしでは案内を出して止まります。ただし認証情報も state も使わない `run --dry-run` はそのまま動きます。別の state ディレクトリでローカルに実行したい場合は `--state-dir` を指定してください。
 
+サービスの設定（プロキシ、`MemoryMax` など）を変えるときは、`sudo systemctl edit vuln-watch@.service` を使ってください。このドロップインは、タイマーにも上のコマンドにも反映され、`upgrade` でも消えません（ユニットファイル本体は `upgrade` で上書きされます）。`sudo systemctl edit vuln-watch@run.service` で変えた設定は `run`（と `check-config`）だけに効き、そこでは `vuln-watch@.service` の `override.conf` の代わりに使われます。
+
 `vuln-watch watch` は config.toml の `[[watch]]` をその場で書き換えます。コメントや書式は残ります。書き込む前にサービスと同じ検証を通し、存在しない情報源・空の値・同名のエントリはエラーにします（重複したキーワードや極端に短いキーワードは警告のみ）。`add` / `edit` には `-k/--keyword`・`-p/--package`・`-s/--source`・`--exclude`（複数指定可）と `--urgent` / `--no-urgent` を、`edit` にはさらに `--rm-keyword`・`--rm-package`・`--rm-source`・`--rm-exclude` を指定できます。名前は大文字小文字を区別しません。`--dry-run` を付けると書き込まずに結果だけ表示し、書き込んだ場合は直前の内容を `config.toml.bak` に残します。変更は次回のタイマー実行から反映され、再起動は不要です。`watch list` と `--dry-run` は `sudo` なしで動きます。
 
 ```bash

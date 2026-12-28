@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- `run`, `digest`, `test-notify` and `check-config` started from a shell ignored systemd drop-ins (`sudo systemctl edit vuln-watch@.service`), the only change to the unit that survives `upgrade`. With a proxy or a higher `MemoryMax` set there, `sudo vuln-watch test-notify` could fail although the timers worked, or the other way round. They now use the same settings as the timers. A setting there that `systemd-run` does not know (e.g. a typo, which systemd itself only warns about) stops these commands with `Unknown assignment: …`.
+
 ## [1.6.0] - 2026-12-27
 
 ### Added
