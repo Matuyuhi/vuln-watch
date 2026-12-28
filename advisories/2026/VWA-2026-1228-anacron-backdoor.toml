@@ -1,0 +1,56 @@
+id = "VWA-2026-1228-anacron-backdoor"
+revision = 1
+status = "active"
+published = 2026-12-28
+expires = 2027-01-27
+severity = "high"
+confidence = "confirmed"
+title = "Debian の anacron パッケージ 2.3-46〜2.3-53 に約 1 年間バックドアが仕込まれていた（CVE-2026-159651、2026-12-24 公表）、Ubuntu 26.10 デスクトップでは既定で root 実行、2.3-50ubuntu1.1 / 2.3-53.1 へ更新が必要"
+summary = """
+Google のセキュリティチームが Debian パッケージの監査中に、ジョブスケジューラ anacron の Debian 版 2.3-46〜2.3-53 にバックドアを発見し、2026-12-24 に oss-security で公表した（CVE-2026-159651）。
+2025-12 に「anacron ファイルのハッシュ検査」を装ったコミットで混入したもので、/tmp/anacron-XXXXXXX にある 4KB のファイルが特定の SHA-256 に一致すると、その内容を root で実行する。本来のペイロードは不明だが、追加のコードを実行する足掛かりとみられている。
+Ubuntu 26.10（Stonking）は 2.3-50ubuntu1 をデスクトップに既定で入れて root で動かしていたため、Ubuntu は USN-9926-1 で 2.3-50ubuntu1.1 を公開した。Debian は 2.3-53.1 でコードを差し戻し（forky / sid）、bookworm（2.3-36）と trixie（2.3-43）、Ubuntu 26.04 LTS 以前は混入前の版で影響なし。
+悪用にはローカルで /tmp にファイルを置けることと、ペイロードの内容（実質的にバックドアの作者しか知らない）が必要とされる。"""
+cves = ["CVE-2026-159651"]
+actions = [
+  "Ubuntu 26.10 は通常のシステム更新で anacron を 2.3-50ubuntu1.1 に更新する（USN-9926-1）",
+  "Debian testing / unstable（forky / sid）は anacron を 2.3-53.1 以降に更新する",
+  "（独自提案）該当版が動いていたホストでは /tmp/anacron-* の 4KB のファイルや不審な root プロセス・永続化の痕跡がないか確認する",
+]
+
+[[affects]]
+name = "anacron（Debian 2.3-46〜2.3-53、Ubuntu 26.10 の 2.3-50ubuntu1）"
+keywords = ["anacron"]
+fixed_versions = ["2.3-53.1", "2.3-50ubuntu1.1"]
+deb = [
+  { package = "anacron", fixed_version = "2.3-50ubuntu1.1", release = "stonking" },
+]
+
+[[references]]
+url = "https://www.openwall.com/lists/oss-security/2026/12/24/12"
+kind = "primary"
+title = "backdoor in upstream anacron since Dec 2025（oss-security、Charlie Schaezlein / Google Security、2026-12-23）"
+quote = "During an audit of Debian packages, we discovered a backdoor in anacron affecting versions 2.3-46 through 2.3-53."
+
+[[references]]
+url = "https://ubuntu.com/security/notices/USN-9926-1"
+kind = "primary"
+title = "USN-9926-1: Anacron vulnerability（Ubuntu、26.10 は 2.3-50ubuntu1.1 で修正）"
+quote = "Charlie Schaezlein discovered that Anacron contained a hidden backdoor in code that verified job script hashes."
+
+[[references]]
+url = "https://ubuntu.com/security/CVE-2026-159651"
+kind = "primary"
+title = "CVE-2026-159651 (Ubuntu)（Priority High、26.10 のみ影響、26.04 LTS 以前は Not affected）"
+quote = "has a local code-execution backdoor"
+
+[[references]]
+url = "https://security-tracker.debian.org/tracker/CVE-2026-159651"
+kind = "primary"
+title = "CVE-2026-159651（Debian Security Tracker、forky / sid は 2.3-53.1 で修正、bookworm / trixie は影響なし）"
+quote = "2.3-53.1 is a fixed version."
+
+[[references]]
+url = "https://thehackernews.com/2026/12/google-uncovers-linux-backdoor-hidden.html"
+kind = "secondary"
+title = "Google Uncovers Linux Backdoor Hidden in Anacron Package Shipped with Ubuntu and Debian（The Hacker News、2026-12-25）"
