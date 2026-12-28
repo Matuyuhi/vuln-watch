@@ -4,7 +4,7 @@ use std::process::{Command, Output, Stdio};
 
 use anyhow::{Context, Result};
 
-use super::service_properties;
+use super::unit_files::{service_settings, unit_for};
 
 /// The state directory must not change its owner while a timer uses it, and the check needs
 /// no secrets.
@@ -14,7 +14,7 @@ const LEFT_OUT: [&str; 2] = ["StateDirectory", "EnvironmentFile"];
 /// English.
 pub fn run(command: &[&str]) -> Result<Output> {
     Command::new("systemd-run")
-        .args(args(&service_properties(), command))
+        .args(args(&service_settings(&unit_for("run")), command))
         .stdout(Stdio::null())
         .output()
         .context("running systemd-run")

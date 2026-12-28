@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- `run`, `digest`, `test-notify` and `check-config` started from a shell ignored systemd drop-ins (`sudo systemctl edit vuln-watch@.service`), the only change to the unit that survives `upgrade`. With a proxy or a higher `MemoryMax` set there, `sudo vuln-watch test-notify` could fail although the timers worked, or the other way round. They now use the same settings as the timers. A setting there that `systemd-run` does not know (e.g. a typo, which systemd itself only warns about) stops these commands with `Unknown assignment: …`.
 - `vuln-watch doctor` said `ok` for a `config.toml` that only root can read, or that is a link into `/home`, although every run of the service failed on it. As root on an installed host, it now also reads the file as the service does and reports `FAIL` with the command that helps. This starts a short `systemd-run`, without the credentials and the state.
 
 ## [1.6.0] - 2026-12-27
