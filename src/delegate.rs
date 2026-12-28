@@ -15,6 +15,8 @@ use std::process::{Command, ExitCode};
 
 use anyhow::{bail, Context, Result};
 
+pub mod probe;
+
 const UNIT_FILE: &str = "/etc/systemd/system/vuln-watch@.service";
 const BUNDLED_SERVICE: &str = include_str!("../deploy/systemd/vuln-watch@.service");
 

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- `vuln-watch doctor` said `ok` for a `config.toml` that only root can read, or that is a link into `/home`, although every run of the service failed on it. As root on an installed host, it now also reads the file as the service does and reports `FAIL` with the command that helps. This starts a short `systemd-run`, without the credentials and the state.
+
 ## [1.6.0] - 2026-12-27
 
 ### Added
