@@ -23,6 +23,10 @@ use crate::http::Http;
 use crate::installed::Installed;
 use crate::upgrade;
 
+mod service_config;
+
+use service_config::Access;
+
 const INSTALLED_BIN: &str = "/usr/local/bin/vuln-watch";
 const ENV_FILE: &str = "/etc/vuln-watch/env";
 /// Where systemd's StateDirectory puts state.db (a link into /var/lib/private).
@@ -108,7 +112,7 @@ pub fn run(http: &Http, opts: &Options) -> Result<()> {
     if !opts.offline {
         check_latest(&mut r, http, secrets.github_token.as_deref());
     }
-    let cfg = check_config(&mut r, &opts.config);
+    let cfg = check_config(&mut r, &opts.config, root);
     if let Some(cfg) = &cfg {
         check_credentials(&mut r, cfg, &secrets, file_env.is_some());
         check_heartbeat(&mut r, cfg, &secrets, file_env.is_some());
@@ -494,7 +498,7 @@ fn check_env_file(r: &mut Report) -> Option<HashMap<String, String>> {
     }
 }
 
-fn check_config(r: &mut Report, path: &Path) -> Option<Config> {
+fn check_config(r: &mut Report, path: &Path, root: bool) -> Option<Config> {
     if !path.exists() {
         r.fail(
             "config",
@@ -506,14 +510,27 @@ fn check_config(r: &mut Report, path: &Path) -> Option<Config> {
     match Config::load(path) {
         Ok(cfg) => {
             let enabled = cfg.sources.iter().filter(|s| s.enabled).count();
-            r.ok(
-                "config",
-                format!(
-                    "{} ({enabled} sources enabled, {} watches)",
-                    path.display(),
-                    cfg.watches.len()
-                ),
+            let summary = format!(
+                "{} ({enabled} sources enabled, {} watches)",
+                path.display(),
+                cfg.watches.len()
             );
+            match service_config::access(path, root) {
+                None | Some(Access::Readable) => r.ok("config", summary),
+                Some(Access::Unreadable(e)) => r.fail(
+                    "config",
+                    format!("the service cannot read {e}"),
+                    Some(&service_config::hint(
+                        path,
+                        fs::canonicalize(path).ok().as_deref(),
+                    )),
+                ),
+                Some(Access::Unknown(e)) => r.warn(
+                    "config",
+                    format!("{summary}; could not check whether the service can read it: {e}"),
+                    None,
+                ),
+            }
             Some(cfg)
         }
         Err(e) => {
@@ -675,6 +692,11 @@ fn systemctl_show(unit: &str, props: &str) -> Result<HashMap<String, String>> {
     Ok(parse_show(&String::from_utf8_lossy(&out.stdout)))
 }
 
+/// Same test as sd_booted(3).
+fn systemd_is_running() -> bool {
+    Path::new("/run/systemd/system").is_dir()
+}
+
 fn check_systemd(r: &mut Report) {
     let service = Path::new(UNIT_DIR).join(SERVICE_UNIT);
     let missing: Vec<_> = std::iter::once(SERVICE_UNIT)
@@ -699,8 +721,7 @@ fn check_systemd(r: &mut Report) {
         }
     }
 
-    // Same test as sd_booted(3).
-    if !Path::new("/run/systemd/system").is_dir() {
+    if !systemd_is_running() {
         return r.skip("systemd", "systemd is not running; timers not checked");
     }
 

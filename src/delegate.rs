@@ -16,6 +16,7 @@ use std::process::{Command, ExitCode};
 
 use anyhow::{bail, Context, Result};
 
+pub mod probe;
 mod service_section;
 mod unit_files;
 
