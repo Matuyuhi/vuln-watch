@@ -1,0 +1,40 @@
+id = "VWA-2026-1229-ansible-galaxy-compromise"
+revision = 1
+status = "active"
+published = 2026-12-29
+expires = 2027-01-28
+severity = "high"
+confidence = "confirmed"
+title = "Ansible のコレクション配布サイト Ansible Galaxy（galaxy.ansible.com）でセキュリティインシデント、2026-12-26 から停止中、12-07 以降にダウンロードしたコレクションの検証と GitHub OAuth 連携・API トークンの失効が必要"
+summary = """
+Ansible コミュニティは 2026-12-28、Ansible Galaxy（galaxy.ansible.com）のセキュリティインシデントを公式フォーラムで認めた。サイトの停止、認証情報のローテーション、全 Galaxy セッションの無効化を実施し、フォレンジック調査が続いている。原因や影響範囲は公表されておらず、サイトは調査中は停止したまま（Ansible community package 15.2.0 などのリリースも Galaxy の復旧待ち）。
+発見者の Lava Security は、攻撃者がゼロデイで 2026-12-07 に Galaxy の本番環境を侵害したと主張している（Red Hat / Ansible 側は未確認）。StepSecurity の分析では、12-07 に 1 つの namespace から exfilpoc / exfilprobe〜exfilprobe5 という 14 件の不正コレクションがアップロードされ、Galaxy のインポート処理（ansible-doc）内でコードを実行してクラウド・Kubernetes の認証情報や、GitHub OAuth トークンを含む DB の内容を狙っていた。
+StepSecurity は 12-07〜12-26 に公開された 1,026 版を調べ、利用者がインストールする正規のコレクションへの改ざんは見つからなかったとしているが「all-clear ではない」と明言しており、Galaxy は既存リリースの再アップロード（差し替え）もできるため、12-07 以降に Galaxy から取得したコレクションは信頼できる別の写しとの照合が必要。"""
+cves = []
+actions = [
+  "12-07 以降に Galaxy から（ミラー・キャッシュ・CI 経由を含めて）ダウンロードしたコレクションを洗い出し、git のリリースタグや事前に保存した写しなど Galaxy 以外の信頼できる写しと照合する。合わない場合はそのコレクションを動かしたホストを侵害されたものとして扱い、扱っていた認証情報をローテーションする（StepSecurity / Lava の推奨）",
+  "Red Hat が影響を受けた版を公表するまで、Galaxy が復旧しても再ダウンロードせず、手元のキャッシュ・ミラーを消さずに保全する（StepSecurity の推奨）",
+  "GitHub で Galaxy にログインしたことがあれば GitHub の「Ansible Galaxy」OAuth アプリの許可を取り消し、公開に使う Galaxy API トークンもローテーションする（StepSecurity の推奨）",
+  "自前の galaxy_ng / Private Automation Hub を運用している場合は、修正が出るまでインポーターの設定で run_ansible_doc = False にし、12-07 以降のインポートを確認する（StepSecurity の推奨）",
+  "（独自提案）当面は requirements.yml でコレクションを git のリリースタグ指定にし、依存関係も明示して導入する",
+]
+
+[[affects]]
+name = "Ansible Galaxy（galaxy.ansible.com）から取得した Ansible コレクション・ロール"
+keywords = ["ansible", "ansible-galaxy", "galaxy_ng"]
+
+[[references]]
+url = "https://forum.ansible.com/t/galaxy-ansible-com-currently-down/47041"
+kind = "primary"
+title = "Galaxy.ansible.com currently down（Ansible Community Forum、公式のインシデント告知、2026-12-28 14:20 UTC 更新）"
+quote = "The Ansible Community leadership is aware of a security incident related to Ansible Community Galaxy"
+
+[[references]]
+url = "https://www.stepsecurity.io/blog/ansible-galaxy-compromise-what-we-verified-how-to-check-exposure"
+kind = "secondary"
+title = "Ansible Galaxy Compromise: What We Verified Across 1,026 Collection Versions, and How to Check Your Exposure（StepSecurity、2026-12-28）"
+
+[[references]]
+url = "https://lava.security/blog/ansible-galaxy-compromise"
+kind = "secondary"
+title = "Lava Uncovers Breach of Ansible's Official Registry（Lava Security、発見者、2026-12-28、12-29 更新）"
