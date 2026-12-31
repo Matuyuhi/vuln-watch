@@ -1,0 +1,62 @@
+id = "VWA-2026-1231-glibc-output-charset-root"
+revision = 1
+status = "active"
+published = 2026-12-31
+expires = 2027-01-30
+severity = "high"
+confidence = "confirmed"
+title = "glibc 2.2〜2.44 の OUTPUT_CHARSET の欠陥（CVE-2026-136270）で一般ユーザーが su / sudo 経由で root 化、12-29 に詳細が公開され Debian・Ubuntu・RHEL など主要ディストリの既定構成で再現、glibc の更新と再起動が必要"
+summary = """
+glibc 2.2〜2.44 では環境変数 OUTPUT_CHARSET が setuid プログラム（AT_SECURE）に渡る前に取り除かれず、ローカルの一般ユーザーが su などの標準の setuid プログラムを使って権限を昇格できる（CVE-2026-136270、GLIBC-SA-2026-0033、CVSS 7.8）。修正は 2026-12-08 に公開され、Ubuntu は同日に USN-9730-1 を出している（Ubuntu の優先度は High）。
+2026-12-29 に発見者の Wakefield が詳細な解説を公開し、oss-security でも告知された。Wakefield によれば Debian 11 / 12 / 13、Ubuntu 20.04〜26.04 デスクトップ、RHEL 8 / 9 系、Amazon Linux 2023、Fedora、Arch、openSUSE Leap で root を取得でき、Ubuntu では数秒で成功する。翻訳ファイルが入っていることが条件で、デスクトップ環境や一部のサーバー・コンテナイメージ（公式の postgres イメージなど）が該当する。Ubuntu のサーバー / クラウドイメージは言語パックを入れていなければ対象外、musl（Alpine など）は影響を受けない。
+攻撃コードそのものは公開されていないが、仕組みの説明は詳細で、12-29 時点で CISA KEV には載っていない。glibc は実行中のプロセスに読み込まれたままになるため、更新後の再起動が必要。"""
+cves = ["CVE-2026-136270"]
+actions = [
+  "ディストリビューションのパッケージマネージャーで glibc を更新する（Ubuntu は USN-9730-1、Debian は bookworm 2.36-9+deb12u15 / trixie 2.41-12+deb13u6）",
+  "（独自提案）古い glibc を読み込んだままのプロセスが残らないよう、更新後に再起動する",
+  "（独自提案）一般ユーザーやコンテナ内のユーザーがいるホスト・言語パックを入れたサーバーを優先して更新する",
+]
+
+[[affects]]
+name = "GNU C Library (glibc) 2.2〜2.44"
+keywords = ["glibc"]
+fixed_versions = ["2.45"]
+
+[[affects]]
+name = "glibc (Ubuntu)"
+deb = [
+  { package = "libc6", fixed_version = "2.44-1ubuntu2.2", release = "stonking" },
+  { package = "libc6", fixed_version = "2.43-2ubuntu2.8", release = "resolute" },
+  { package = "libc6", fixed_version = "2.39-0ubuntu8.13", release = "noble" },
+  { package = "libc6", fixed_version = "2.35-0ubuntu3.19", release = "jammy" },
+]
+
+[[references]]
+url = "https://www.openwall.com/lists/oss-security/2026/12/29/12"
+kind = "primary"
+title = "Re: The GNU C Library security advisories update for 2026-12-08（oss-security, 2026-12-29、GLIBC-SA-2026-0033 の本文と Wakefield の解説公開の告知）"
+quote = "The writeup for this one is now available"
+
+[[references]]
+url = "https://ubuntu.com/security/notices/USN-9730-1"
+kind = "primary"
+title = "USN-9730-1: GNU C Library vulnerabilities（2026-12-08、libc6 の修正版: 26.10 / 26.04 / 24.04 / 22.04）"
+quote = "It was discovered that the GNU C Library incorrectly handled the OUTPUT_CHARSET environment variable in AT_SECURE programs. A local attacker could possibly use this issue to gain elevated privileges."
+
+[[references]]
+url = "https://ubuntu.com/security/CVE-2026-136270"
+kind = "primary"
+title = "CVE-2026-136270 (Ubuntu)（Ubuntu priority High、12-16 更新）"
+quote = "This is a local privilege escalation"
+
+[[references]]
+url = "https://security-tracker.debian.org/tracker/CVE-2026-136270"
+kind = "primary"
+title = "CVE-2026-136270（Debian Security Tracker、bookworm 2.36-9+deb12u15 は DLA-4975-1、trixie 2.41-12+deb13u6 は DSA-6693-1）"
+quote = "The OUTPUT_CHARSET environment variable is not sanitized and is passed to AT_SECURE programs in the GNU C Library versions from 2.2 to 2.44"
+
+[[references]]
+url = "https://wakefield.co/research/glibc-local-privilege-escalation"
+kind = "secondary"
+title = "A 26-year-old glibc bug gives you root without a password（発見者 Wakefield の解説、2026-12-29 更新、ディストリごとの検証結果）"
+quote = "On Ubuntu each try takes tens of milliseconds, so even 1 in 250 means root within seconds."
