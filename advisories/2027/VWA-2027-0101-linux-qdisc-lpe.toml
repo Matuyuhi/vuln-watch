@@ -1,0 +1,44 @@
+id = "VWA-2027-0101-linux-qdisc-lpe"
+revision = 1
+status = "active"
+published = 2027-01-01
+expires = 2027-01-31
+severity = "high"
+confidence = "likely"
+title = "Linux カーネルの qdisc（net/sched）の欠陥で一般ユーザーが root 化、PoC 公開済みで Ubuntu 24.04 / 26.04 の既定構成で成功、CVE・上流修正・ディストリの修正カーネルはいずれも未提供"
+summary = """
+2026-12-26、研究者 nasm 氏が Linux カーネルのトラフィック制御（qdisc、net/sched/sch_api.c）の欠陥による権限昇格の解説とエクスプロイトを公開し、同日 netdev に修正パッチを投稿した。パッチによれば、既存の qdisc を別の TX キューのクラスへ付け替えられることで sch_drr などに use-after-free が起き、ユーザー名前空間で CAP_NET_ADMIN を得た攻撃者がこの経路に到達できる。
+発見者は 3.8 以降の広い範囲が影響を受けるとし、TuxCare の検証では Ubuntu 24.04 / 26.04 と Debian 13 の既定構成で一般ユーザーから root を得られた（EL9 / EL10 では公開エクスプロイトは動かないが欠陥はあるとしている）。
+TuxCare によると 12-29 時点でパッチは上流（mainline / net / net-next）に取り込まれておらず、CVE も未採番、修正カーネルを出したディストリビューションもない。CVE が無いため他のソースでは拾えない。実際の悪用は 12-28 時点で確認されていない。"""
+cves = []
+actions = [
+  "修正カーネルが出るまで、一般ユーザーやコンテナを動かすホストでは非特権ユーザー名前空間を無効にする（例: /etc/sysctl.d/ に user.max_user_namespaces=0。rootless コンテナや一部のサンドボックスが動かなくなる。TuxCare の推奨）",
+  "sch_drr モジュールの読み込み禁止は公開エクスプロイトを止めるだけで欠陥は残る点に注意する（TuxCare）",
+  "（独自提案）Ubuntu / Debian のセキュリティ通知でこの欠陥の CVE と修正カーネルが出たら速やかに適用して再起動する",
+]
+
+[[affects]]
+name = "Linux kernel（net/sched qdisc、上流未修正）"
+keywords = ["linux kernel"]
+
+[[references]]
+url = "https://marc.info/?l=linux-netdev&m=179830592396194&w=2"
+kind = "primary"
+title = "[PATCH] net/sched: reject re-grafting existing qdiscs onto another TX queue（netdev メーリングリスト、nasm、2026-12-26）"
+quote = "An attacker with CAP_NET_ADMIN in a user namespace can reach"
+
+[[references]]
+url = "https://nasm.re/posts/linux-lpe/"
+kind = "secondary"
+title = "Linux universal LPE in qdisc（発見者 nasm 氏による解説とエクスプロイト、2026-12-26）"
+
+[[references]]
+url = "https://tuxcare.com/blog/linux-qdisc-lpe-exploit/"
+kind = "secondary"
+title = "Linux qdisc local root bug（TuxCare, 2026-12-28、12-29 更新。各ディストリでの検証結果・緩和策・修正状況）"
+quote = "No CVE has been assigned, and no distribution is known to have shipped a fixed kernel."
+
+[[references]]
+url = "https://forethreat.com/news/linux-kernel-qdisc-local-privilege-escalation-public-exploit-dec-2026/"
+kind = "secondary"
+title = "Linux kernel qdisc local privilege escalation has a public exploit and no merged fix（Forethreat, 2026-12-30）"
