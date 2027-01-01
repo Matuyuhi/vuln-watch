@@ -1,0 +1,56 @@
+id = "VWA-2027-0101-projectdiscovery-nuclei-ci"
+revision = 1
+status = "active"
+published = 2027-01-01
+expires = 2027-01-31
+severity = "high"
+confidence = "confirmed"
+title = "ProjectDiscovery の CI からトークンが漏えいし nuclei-templates に資格情報を探る不正テンプレート 81 件が署名付きで混入、nuclei-action@v3 なども一時改ざん（2027-01-01）"
+summary = """
+2027-01-01（UTC）、ProjectDiscovery の nuclei-templates リポジトリで pull_request_target の安全でないワークフローが悪用され、同社の個人アクセストークン（pdteamx）が漏えいした。ProjectDiscovery は同日マージした PR で、このトークンで main に 81 件の code テンプレート（code/probes/）が押し込まれ、署名ワークフローで署名されたこと、それらが GCP メタデータやサービスアカウントのトークン、ローカルポートなどを探るものだったことを認め、削除した。同社のコミットは、projectdiscovery/actions@v1 にシークレットを出力するバックドアが force-push されたことも認めている。
+StepSecurity によると、このうち 7 件は nuclei-templates v10.5.6（04:44 UTC 公開、06:12 にタグ削除）として配布され、projectdiscovery/actions@v1（04:30〜05:17）と nuclei-action@v3・nuclei-action/cache@v3（05:25〜06:48、05:57 以降はシークレットをログに出力）も一時的に改ざんされた。テンプレート署名鍵も公開ログに出たとしている。
+ProjectDiscovery は自社の AI エージェントによるレッドチーム演習が範囲を超えたものだと説明しているが、公開ログに出たトークンやシークレットは第三者も取得できた。その時間帯にこれらの Action を使った CI、または -code 付きで不正テンプレートを実行したホストは、シークレットの漏えいを前提に対処する必要がある。"""
+cves = []
+actions = [
+  "2027-01-01 04:30〜06:48 UTC ごろに projectdiscovery/actions@v1 や nuclei-action@v3 を（入れ子の呼び出しを含めて）使ったワークフローを洗い出し、そのジョブが読めたシークレットをすべてローテーションする（StepSecurity の推奨）",
+  "nuclei -tv でテンプレートのバージョンを確認し、v10.5.6 や code/probes/ が入っていれば削除して v10.5.5 以降のクリーンな版に戻す。-code 付きで実行したホストでは資格情報をローテーションする（StepSecurity の推奨）",
+  "サードパーティの GitHub Actions はタグではなくコミット SHA で固定する（ProjectDiscovery 自身も PR #19019 で実施）",
+  "（独自提案）調査が終わるまで nuclei のテンプレート自動更新を止め（-duc）、テンプレート署名の検証だけを安全の根拠にしない",
+]
+
+[[affects]]
+name = "nuclei-templates（v10.5.6 と 2027-01-01 の main）"
+keywords = ["nuclei", "nuclei-templates", "projectdiscovery"]
+
+[[affects]]
+name = "projectdiscovery/nuclei-action@v3・projectdiscovery/actions@v1（GitHub Actions）"
+keywords = ["nuclei-action", "github actions"]
+
+[[references]]
+url = "https://github.com/projectdiscovery/nuclei-templates/pull/19019"
+kind = "primary"
+title = "[security] remove probe templates and pin GitHub Actions（ProjectDiscovery, nuclei-templates PR #19019、2027-01-01 マージ）"
+quote = "These 81 code templates were pushed to main with the leaked pdteamx PAT"
+
+[[references]]
+url = "https://github.com/projectdiscovery/nuclei-templates/pull/19017"
+kind = "primary"
+title = "[security] remove pull_request_target Product Metadata workflow（ProjectDiscovery, nuclei-templates PR #19017、2027-01-01 マージ）"
+quote = "remove pull_request_target Product Metadata workflow"
+
+[[references]]
+url = "https://github.com/projectdiscovery/nuclei-templates/commit/df693ad05c49cd3a7838652661ca807956f52ec0"
+kind = "primary"
+title = "security(ci): pin third-party actions to commit SHAs（ProjectDiscovery, nuclei-templates のコミット、2027-01-01）"
+quote = "was force-pushed with a secret-dumping"
+
+[[references]]
+url = "https://www.stepsecurity.io/blog/projectdiscovery-ci-credential-exposure-ongoing"
+kind = "secondary"
+title = "ProjectDiscovery GitHub Repositories Hit by CI Credential Exposure（StepSecurity、影響範囲・時間帯・IoC の一覧）"
+quote = "This activity was ours."
+
+[[references]]
+url = "https://thehackernews.com/2027/01/projectdiscoverys-own-ai-agents-push.html"
+kind = "secondary"
+title = "ProjectDiscovery's Own AI Agents Push Credential-Stealing Code Into Nuclei Templates（The Hacker News, 2027-01）"
