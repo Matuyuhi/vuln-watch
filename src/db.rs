@@ -6,6 +6,8 @@ use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::model::{Item, Level};
 
+mod unscored;
+
 pub struct Db {
     conn: Connection,
 }
@@ -53,6 +55,13 @@ CREATE TABLE IF NOT EXISTS pending (
     data      TEXT NOT NULL,
     attempts  INTEGER NOT NULL DEFAULT 0,
     queued_at TEXT NOT NULL,
+    PRIMARY KEY (source, id)
+);
+-- CVEs that were ignored while they had no CVSS score: decided again once they get one.
+CREATE TABLE IF NOT EXISTS unscored (
+    source TEXT NOT NULL,
+    id     TEXT NOT NULL,
+    since  TEXT NOT NULL,
     PRIMARY KEY (source, id)
 );
 "#;

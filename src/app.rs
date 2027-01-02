@@ -1,6 +1,6 @@
 use anyhow::{Context, Result};
 
-use crate::config::{Config, DeliveryMode, DiscordConfig, SourceConfig};
+use crate::config::{Config, DeliveryMode, DiscordConfig, SourceConfig, SourceKind};
 use crate::db::{awaiting_remedy_id, Db, DigestEntry, Queue};
 use crate::discord::{self, Message, Notifier, Target};
 use crate::http::Http;
@@ -596,7 +596,9 @@ fn handle_fetched(
         // An advisory seen without a fix and since updated with one (same id) is decided
         // again only for the "fix available" follow-up; it is not counted as new.
         let followup_only = seen && remedy_followup_due(cfg, db, &item, &item.alert_key())?;
-        if seen && !followup_only {
+        // Seen without a CVSS score, which may have come since. Not counted as new either.
+        let recheck = fetched.rechecked.contains(&item.id);
+        if seen && !followup_only && !recheck {
             continue;
         }
         let policy = rules::SourcePolicy {
@@ -607,7 +609,10 @@ fn handle_fetched(
         if followup_only && decision.level != Level::Urgent {
             continue;
         }
-        if !followup_only {
+        if recheck && !rules::tell_late_score(&item, &decision) {
+            continue;
+        }
+        if !followup_only && !recheck {
             new += 1;
         }
         if opts.dry_run {
@@ -629,6 +634,9 @@ fn handle_fetched(
             }
             Level::Ignore => {
                 summary.ignored += 1;
+                if src.kind == SourceKind::Cvelist && item.cvss.is_none() {
+                    db.add_unscored(&name, &item.id)?;
+                }
                 db.mark_seen(&name, &item.id)?;
             }
             Level::Urgent if remedy_followup_due(cfg, db, &item, &key)? => {
@@ -658,6 +666,9 @@ fn handle_fetched(
         }
     }
     commit(db, &fetched)?;
+    for id in &fetched.rechecked {
+        db.remove_pending(&sources::cvelist::recheck_queue(&name), id)?;
+    }
     if new > 0 {
         db.set_kv(&last_new_key, &chrono::Utc::now().to_rfc3339())?;
     }
@@ -913,6 +924,7 @@ mod tests {
     mod feed_posts;
     mod held_cvelist_records;
     mod killed_run;
+    mod late_cvelist_scores;
     mod oversized_feed;
     mod pro_only_fixes;
     mod unreadable_dpkg_status;

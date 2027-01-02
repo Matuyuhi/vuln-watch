@@ -5,8 +5,10 @@ use crate::installed::{cmp_deb_version, split_kernel_release, Installed};
 use crate::model::{Confidence, Decision, Item, Level, ACTION};
 use crate::text::{contains_word, mask_words};
 
+mod late_score;
 mod pro_only_fixes;
 
+pub use late_score::tell_late_score;
 use pro_only_fixes::ProOnlyFixes;
 
 /// How a watch entry matched an item.

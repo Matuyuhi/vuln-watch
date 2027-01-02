@@ -28,6 +28,9 @@ pub struct Item {
     pub packages: Vec<String>,
     /// Listed in CISA Known Exploited Vulnerabilities.
     pub kev: bool,
+    /// CISA says that an exploit is public or in use (CVE records only).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub exploit_known: bool,
     pub published: Option<String>,
     /// Additional key/value pairs shown in the notification.
     pub extra: Vec<(String, String)>,
@@ -74,6 +77,11 @@ impl Confidence {
     }
 }
 
+/// Notification key of a KEV listing, for the `Item::dedupe_key` of its CVE.
+pub fn kev_key(dedupe_key: &str) -> String {
+    format!("{dedupe_key}#kev")
+}
+
 /// `Item::extra` key of what the owner should do.
 pub const ACTION: &str = "対処";
 
@@ -98,7 +106,7 @@ impl Item {
     /// "now exploited in the wild" is still reported for a CVE that was already notified.
     pub fn alert_key(&self) -> String {
         if self.kev {
-            format!("{}#kev", self.dedupe_key())
+            kev_key(&self.dedupe_key())
         } else {
             self.dedupe_key()
         }

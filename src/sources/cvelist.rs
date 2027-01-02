@@ -5,6 +5,7 @@
 //! sync since our cursor — `cves/deltaLog.json` (~30 days of deltas) is read instead.
 //! New CVE ids are queued in the `pending` table before the cursor advances, so a backlog
 //! larger than `cvelist_max_records` or a failed record download is retried, not dropped.
+//! Records that had no CVSS score are read again when they are updated (`rechecks`).
 
 use anyhow::{bail, Context, Result};
 use chrono::{DateTime, Duration, Utc};
@@ -12,10 +13,15 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::{Ctx, Fetched};
-use crate::db::Queue;
+use crate::db::{PendingRow, Queue};
 use crate::http::{BodyLimit, StatusError, Validators};
 use crate::model::Item;
 use crate::text::{collapse_ws, truncate};
+
+mod rechecks;
+mod ssvc;
+
+pub use rechecks::recheck_queue;
 
 const BASE: &str = "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves";
 /// GitHub contents API: not behind the raw CDN cache (~5 min), so changes are seen sooner.
@@ -36,6 +42,8 @@ pub struct Delta {
     pub fetch_time: String,
     // Required (present even when empty): a format change must fail, not read as "no CVEs".
     pub new: Vec<DeltaEntry>,
+    #[serde(default)]
+    pub updated: Vec<UpdatedEntry>,
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -46,6 +54,13 @@ pub struct DeltaEntry {
     pub github_link: Option<String>,
 }
 
+/// Only the id: deltaLog.json lists about 65,000 updates.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdatedEntry {
+    pub cve_id: String,
+}
+
 fn parse_time(s: &str) -> Option<DateTime<Utc>> {
     DateTime::parse_from_rfc3339(s)
         .ok()
@@ -54,7 +69,7 @@ fn parse_time(s: &str) -> Option<DateTime<Utc>> {
 
 /// Parse either delta.json (object) or deltaLog.json (array of objects).
 /// Deserializes straight into `Delta` (no `serde_json::Value`): deltaLog.json is ~30 MB and
-/// mostly `updated` entries, which are skipped without being allocated.
+/// mostly `updated` entries, of which only the id is kept.
 pub fn parse_deltas(body: &str) -> Result<Vec<Delta>> {
     match body.trim_start().as_bytes().first() {
         Some(b'[') => serde_json::from_str(body).context("parsing deltaLog.json"),
@@ -235,7 +250,10 @@ pub fn fetch(name: &str, base_override: Option<&str>, ctx: &Ctx) -> Result<Fetch
         }
     };
 
-    let (entries, newest) = select_new(deltas.unwrap_or_default(), cursor);
+    let deltas = deltas.unwrap_or_default();
+    // Like the new ids below, queued before the cursor moves.
+    rechecks::queue_updated(name, base, &deltas, cursor, ctx.db)?;
+    let (entries, newest) = select_new(deltas, cursor);
     if let Some(n) = newest {
         commit.push((KEY_CURSOR.to_string(), n));
     }
@@ -272,13 +290,7 @@ pub fn fetch(name: &str, base_override: Option<&str>, ctx: &Ctx) -> Result<Fetch
     let (mut tried, mut failed) = (0, 0);
     for row in ctx.db.pending(name, max)? {
         tried += 1;
-        let result = ctx
-            .http
-            .get(&row.data, &[], None, BodyLimit::DOCUMENT)
-            .and_then(|resp| {
-                serde_json::from_str::<Value>(&resp.body).context("parsing CVE record")
-            });
-        match result {
+        match download(ctx, &row) {
             Ok(record) => match parse_record(name, &record) {
                 Some(item) => items.push(item),
                 // Rejected record: nothing to report.
@@ -292,9 +304,7 @@ pub fn fetch(name: &str, base_override: Option<&str>, ctx: &Ctx) -> Result<Fetch
                 if !not_found {
                     failed += 1;
                 }
-                let old = parse_time(&row.queued_at)
-                    .is_none_or(|t| now - t >= Duration::hours(MAX_RECORD_AGE_HOURS));
-                if row.attempts + 1 >= MAX_RECORD_ATTEMPTS && old {
+                if worn_out(&row, now) {
                     tracing::warn!("{name}: giving up on {}, listing it in the digest", row.id);
                     give_up(name, &row.id, ctx)?;
                 } else {
@@ -312,11 +322,28 @@ pub fn fetch(name: &str, base_override: Option<&str>, ctx: &Ctx) -> Result<Fetch
         }
         bail!("all {tried} CVE record downloads failed");
     }
+    // Only with the room that new CVEs leave.
+    let read_again = rechecks::fetch(name, max - tried, ctx)?;
+    let rechecked = read_again.iter().map(|i| i.id.clone()).collect();
+    items.extend(read_again);
     Ok(Fetched {
         items,
+        rechecked,
         commit,
         ..Fetched::default()
     })
+}
+
+fn download(ctx: &Ctx, row: &PendingRow) -> Result<Value> {
+    let resp = ctx.http.get(&row.data, &[], None, BodyLimit::DOCUMENT)?;
+    serde_json::from_str(&resp.body).context("parsing CVE record")
+}
+
+/// Whether to give up on a record whose download has just failed again.
+fn worn_out(row: &PendingRow, now: DateTime<Utc>) -> bool {
+    let old =
+        parse_time(&row.queued_at).is_none_or(|t| now - t >= Duration::hours(MAX_RECORD_AGE_HOURS));
+    row.attempts + 1 >= MAX_RECORD_ATTEMPTS && old
 }
 
 /// Stop retrying a record and put a placeholder for it into the digest, so the CVE is
@@ -479,6 +506,7 @@ pub fn parse_record(source: &str, v: &Value) -> Option<Item> {
     {
         for adp in adps {
             scan_metrics(adp.get("metrics"), &mut best, &mut kev);
+            item.exploit_known |= ssvc::exploit_known(adp.get("metrics"));
         }
     }
     if let Some((score, sev)) = best {
