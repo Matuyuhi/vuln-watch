@@ -28,6 +28,9 @@ pub struct Ctx<'a> {
 #[derive(Default)]
 pub struct Fetched {
     pub items: Vec<Item>,
+    /// `cvelist` only: ids of records read again because their CVSS score may have come
+    /// (see `cvelist::recheck_queue`). Their items are in `items` too.
+    pub rechecked: Vec<String>,
     /// kv pairs (cursors, ETags) to persist after the items have been handled.
     pub commit: Vec<(String, String)>,
     /// kv keys to delete together with `commit`.

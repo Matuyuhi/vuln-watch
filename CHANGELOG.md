@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- A CVE record that had no CVSS score when it was published was never looked at again, although CISA adds many scores days later. Critical CVEs could be missing from the digest without a word. A record without a score is now read again when the CVE List updates it, for 14 days. A score ≥ `digest_cvss` (or `urgent_cvss`) that comes this way counts only if CISA says that an exploit is public or in use; otherwise the digest would grow by about 300 entries a month, nearly all for software that is not on the watch list. CVEs that were read before the update are not read again. No change to the config is needed.
+
 ## [1.6.1] - 2026-12-28
 
 ### Fixed
